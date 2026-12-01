@@ -45,7 +45,7 @@ if (process.env.RECALL_SEMANTIC === 'on') {
   if (n) console.log(`기존 세그먼트 ${n}개 의미 색인 완료`);
 }
 
-const bot = new RecallTelegramBot({ api, service, store, ownerId, embedder, log: (...a) => console.warn(...a) });
+const bot = new RecallTelegramBot({ api, service, store, ownerId, embedder, log: (...a) => console.warn(...a), info: (l) => console.log(`${new Date().toLocaleTimeString('ko-KR')} ${l}`) });
 
 const controller = new AbortController();
 const stop = async () => {

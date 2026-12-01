@@ -44,6 +44,9 @@ export interface TgMessage {
   photo?: unknown[];
   document?: { file_id: string; file_name?: string; file_size?: number; mime_type?: string };
   via_bot?: TgUser;
+  new_chat_members?: TgUser[];
+  group_chat_created?: boolean;
+  supergroup_chat_created?: boolean;
 }
 export interface TgChatMemberUpdated {
   chat: TgChat;

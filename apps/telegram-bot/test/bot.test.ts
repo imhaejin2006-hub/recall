@@ -52,6 +52,14 @@ describe('그룹 기록 — 동의 기반', () => {
     expect((await service.stats()).messages).toBe(0);
   });
 
+  it('봇을 넣어 새 그룹을 만들면(group_chat_created) 안내를 보낸다', async () => {
+    const { tg, bot } = setup();
+    await bot.init();
+    tg.push({ message: { message_id: ++mid, date: 0, chat: group, from: user(ADMIN, '하린'), group_chat_created: true } });
+    await bot.pollOnce();
+    expect(tg.lastTo(GROUP)).toContain('지금은 아무것도 기록하지 않아요');
+  });
+
   it('일반 멤버는 /record on 불가, 관리자가 켜면 공지 후 그 뒤 메시지만 저장', async () => {
     const { tg, bot, service, groupMsg } = setup();
     await bot.init();

@@ -37,6 +37,8 @@ export interface BotDeps {
   ownerId: number | null;
   embedder?: Embedder | null;
   log?: (...args: unknown[]) => void;
+  /** 진단용 활동 기록 — 메시지 내용은 넣지 않는다 */
+  info?: (line: string) => void;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -69,6 +71,9 @@ const HELP = [
   '• /status · /chats · /privacy',
 ].join('\n');
 
+const INTRO =
+  '안녕하세요, Recall 봇이에요. <b>지금은 아무것도 기록하지 않아요.</b>\n관리자가 <code>/record on</code> 하면 그 뒤 메시지를 봇 운영자의 기기에 암호화해 저장하고, 운영자 개인 검색에만 써요. 자세히: /privacy';
+
 const PRIVACY = [
   '<b>Recall 봇 개인정보 안내</b>',
   '• 저장 위치: 봇 운영자의 컴퓨터 한 곳, 암호화(AES-256-GCM)된 파일. 외부 서버·외부 AI로 보내지 않아요.',
@@ -83,10 +88,12 @@ export class RecallTelegramBot {
   private me: TgUser | null = null;
   private lastResults: ResultWithContext[] = [];
   private readonly log: (...a: unknown[]) => void;
+  private readonly info: (line: string) => void;
   private readonly now: () => number;
 
   constructor(private readonly d: BotDeps) {
     this.log = d.log ?? (() => {});
+    this.info = d.info ?? (() => {});
     this.now = d.now ?? Date.now;
   }
 
@@ -138,6 +145,9 @@ export class RecallTelegramBot {
   // ---------------------------------------------------------------- 라우팅
 
   async handleUpdate(u: TgUpdate) {
+    const kind = u.my_chat_member ? 'my_chat_member' : u.edited_message ? 'edited_message' : u.message ? 'message' : 'other';
+    const chatType = (u.my_chat_member?.chat ?? u.message?.chat ?? u.edited_message?.chat)?.type ?? '-';
+    this.info(`[수신] ${kind} · ${chatType}`);
     if (u.my_chat_member) return this.onMembership(u.my_chat_member);
     const msg = u.message ?? u.edited_message;
     if (!msg || !msg.from || msg.from.is_bot || msg.via_bot) return;
@@ -185,10 +195,8 @@ export class RecallTelegramBot {
         changedBy: ev.from.id,
         changedAt: this.now(),
       });
-      await this.reply(
-        ev.chat.id,
-        '안녕하세요, Recall 봇이에요. <b>지금은 아무것도 기록하지 않아요.</b>\n관리자가 <code>/record on</code> 하면 그 뒤 메시지를 봇 운영자의 기기에 암호화해 저장하고, 운영자 개인 검색에만 써요. 자세히: /privacy',
-      );
+      this.info(`[그룹] 봇이 그룹에 추가됨 · 기록 꺼짐`);
+      await this.reply(ev.chat.id, INTRO);
     }
   }
 
@@ -199,6 +207,14 @@ export class RecallTelegramBot {
 
   private async onGroup(msg: TgMessage) {
     const chatId = msg.chat.id;
+    if (msg.group_chat_created || msg.supergroup_chat_created || msg.new_chat_members?.some((u) => u.id === this.me?.id)) {
+      if (!(await this.chatSetting(chatId))) {
+        this.info(`[그룹] 봇이 그룹에 추가됨 · 기록 꺼짐`);
+        await this.saveSetting({ id: this.settingId(chatId), chatId, title: msg.chat.title ?? '그룹', recording: false, changedBy: msg.from!.id, changedAt: this.now() });
+        await this.reply(chatId, INTRO);
+      }
+      return;
+    }
     const command = this.parseCommand(msg.text);
     if (command) {
       switch (command.cmd) {
@@ -218,9 +234,13 @@ export class RecallTelegramBot {
     }
     if (msg.text?.startsWith('/')) return; // 다른 봇 대상 명령도 대화 내용이 아니므로 저장하지 않음
     const setting = await this.chatSetting(chatId);
-    if (!setting?.recording) return;
+    if (!setting?.recording) {
+      this.info(`[그룹] 메시지 수신 · 기록 꺼짐 → 저장 안 함`);
+      return;
+    }
     if (setting.title !== msg.chat.title && msg.chat.title) await this.saveSetting({ ...setting, title: msg.chat.title });
-    await this.ingest(msg);
+    const r = await this.ingest(msg);
+    this.info(`[그룹] 메시지 ${r?.edited ? '수정 반영' : r?.added ? '저장' : '건너뜀(내용 없음/중복)'}`);
   }
 
   private async cmdRecord(msg: TgMessage, arg: string) {
@@ -230,8 +250,12 @@ export class RecallTelegramBot {
     if (want !== 'on' && want !== 'off') {
       return this.reply(chatId, `현재 기록: <b>${current?.recording ? '켜짐' : '꺼짐'}</b>. 관리자는 <code>/record on</code> 또는 <code>/record off</code>`, msg.message_id);
     }
-    if (!(await this.isAdmin(chatId, msg.from!.id))) return this.reply(chatId, '그룹 관리자만 기록 설정을 바꿀 수 있어요.', msg.message_id);
+    if (!(await this.isAdmin(chatId, msg.from!.id))) {
+      this.info(`[그룹] /record ${want} 거절 (관리자 아님)`);
+      return this.reply(chatId, '그룹 관리자만 기록 설정을 바꿀 수 있어요.', msg.message_id);
+    }
     const on = want === 'on';
+    this.info(`[그룹] /record ${want} (관리자)`);
     await this.saveSetting({
       id: this.settingId(chatId),
       chatId,
@@ -341,6 +365,7 @@ export class RecallTelegramBot {
   private async search(chatId: number, query: string) {
     const res = await this.d.service.search(query, { embedder: this.d.embedder, limit: 5 });
     this.lastResults = res.results;
+    this.info(`[개인] 검색 · ${res.mode} · 결과 ${res.results.length}개`);
     const people = await this.d.service.getParticipants();
     await this.reply(chatId, formatSearch(query, res, people));
   }
