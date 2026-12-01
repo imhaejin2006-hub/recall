@@ -9,7 +9,7 @@ Recall은 'Data & AI' 수업 프로젝트로 만드는 제품으로, 두 모듈�
 | --- | --- | --- |
 | **Recall Search** (`apps/search`) | 카카오톡·인스타그램에서 **직접 내보낸** 대화 파일을 브라우저 안에서 읽어, 정확한 단어 대신 *상황 설명*으로 검색하고 읽기 전용으로 다시 보는 웹앱 | ✅ Phase 1 구현 |
 | **Recall 봇** (`apps/telegram-bot`) | Telegram 공식 Bot API로 받은 그룹 대화(관리자 동의 후)와 Telegram Desktop 내보내기를 내 컴퓨터에 암호화 저장하고, Telegram 개인 채팅에서 문장으로 검색 | 🧪 Phase 2 개념 증명 |
-| **Recall Guard** (`apps/guard`) | Instagram Web에서 실수로 좋아요·팔로우·DM 반응·스토리 열람을 하지 않게 돕는 Chrome(MV3) 확장 | 🧱 뼈대만 있음 (Phase 3) |
+| **Recall Guard** (`apps/guard`) | Instagram Web에서 좋아요·팔로우·DM 반응·스토리·하이라이트 열기를 누르기 **전에** 막거나 한 번 더 확인하는 Chrome(MV3) 확장 | 🧪 Phase 3 구현 · 실제 사이트 검증 전 |
 
 ## 원칙
 
@@ -36,7 +36,8 @@ npm run dev
 처음 한 번은 다국어 임베딩 모델(약 120MB)을 내려받아 브라우저에 캐시해요. 모델이 준비되기 전이나 의미 검색을 끄면 키워드 검색으로 동작해요.
 
 ```bash
-npm test          # 단위·통합 테스트 (core 28개, guard 5개, telegram-bot 16개)
+npm test          # 단위·통합 테스트 (core 28개, guard 25개, telegram-bot 17개)
+npm run test:guard:e2e   # 확장을 실제 Chromium에 설치해 합성 Instagram 페이지로 브라우저 테스트 (Playwright)
 npm run eval      # 합성 데이터로 검색 품질 평가 (실제 모델 사용)
 npm run build     # 웹앱 정적 빌드 + 확장 프로그램 빌드
 npm run bot       # Telegram 봇 실행 (설정: apps/telegram-bot/README.md)
@@ -65,13 +66,16 @@ recall/
 │  ├─ src/api.ts         #   Bot API 클라이언트 (429·5xx 재시도, 401·409 중단)
 │  ├─ src/bot.ts         #   동의 기반 그룹 기록, 운영자 전용 검색, 내보내기 가져오기
 │  └─ src/secureStore.ts #   AES-256-GCM 암호화 저장소
-├─ apps/guard/           # @recall/guard — Chrome MV3 확장 뼈대 (esbuild)
+├─ apps/guard/           # @recall/guard — Chrome MV3 확장 (esbuild)
+│  ├─ src/interceptor.ts #   캡처 단계 가로채기, 확인/엄격 모드, 한 번 허용, 컨트롤 스캔
+│  ├─ src/rules.ts       #   Instagram 규칙 13개 (접근성 이름·링크 경로 기반, 규칙별 실제 검증일)
+│  ├─ src/dialog.ts      #   안내 창 (Shadow DOM)
 │  ├─ src/state.ts       #   보호 상태 머신 (제안서 7.4)
 │  ├─ src/settings.ts    #   보호 설정 저장/검증 (chrome.storage.local)
 │  ├─ src/status.ts      #   "켜짐" vs "검증됨" 상태 계산
-│  ├─ src/rules.ts       #   사이트별·버전별 규칙 레지스트리 (현재 비어 있음)
-│  └─ src/content.ts, popup.ts
-├─ fixtures/synthetic/   # 합성 대화 데이터 + 평가 질의
+│  ├─ src/content.ts, popup.ts, background.ts
+│  └─ e2e/run.mjs        #   Playwright 브라우저 회귀 테스트
+├─ fixtures/synthetic/   # 합성 대화 데이터 + 평가 질의 + 합성 Instagram Web 페이지(instagram-web/)
 ├─ scripts/              # 평가 스크립트, 합성 데이터 생성기
 └─ docs/                 # 평가 결과 등
 ```
@@ -108,8 +112,9 @@ recall/
   - [x] Telegram Bot API 봇: 관리자 opt-in 그룹 기록, 수정 메시지 반영, Desktop 내보내기 병합, 운영자 전용 검색, 암호화 저장, 오류 처리 — 가짜 API 자동 검증 완료, 실제 봇 검증은 [체크리스트](docs/phase2-telegram-validation.md)
   - [ ] 실제 Telegram 봇·테스트 그룹으로 체크리스트 수행
   - [ ] Slack 테스트 워크스페이스, 최소 권한 OAuth, `conversations.history`/`replies` 조회, 같은 스키마로 정규화, 요청 범위 처리. API 데이터 처리 권한이 제한되면 AI 검색은 합성 데이터로만 검증. API 영구 색인은 기본 꺼짐.
-- [ ] **Phase 3 — Recall Guard**: Chrome MV3 확장, 좋아요/팔로우/반응/보내기 컨트롤 보호, 엄격·확인 모드, 스토리·하이라이트 열기 전 경고, 보호 상태(켜짐 vs 검증됨) 표시, 자동 브라우저 회귀 테스트
-  - [x] 지금 있는 뼈대: 매니페스트(최소 권한: `storage` + `www.instagram.com`), 팝업 설정, 설정 저장·검증, 상태 머신, 상태 계산, 빈 규칙 레지스트리
+- [ ] **Phase 3 — Recall Guard**
+  - [x] 좋아요·팔로우·DM 반응·보내기·댓글 가로채기, 엄격·확인 모드(한 번만 허용), 스토리·하이라이트 열기 전 경고, 켜짐/검증 전/검증됨 구분 표시, 자동 브라우저 회귀 테스트 — [검증 기록](docs/phase3-guard-validation.md)
+  - [ ] 실제 Instagram Web에서 규칙별 검증 (체크리스트) → 통과한 규칙만 "검증됨"으로 표시
 - [ ] **Phase 4 — 실험적 검증**: 공식 하이라이트 메타데이터 가용성, 다른 브라우저·모바일 웹 가능성, 다른 메신저 연동(최신 약관 확인 후)
 
 ## 한계 (정직하게)
@@ -117,9 +122,9 @@ recall/
 - 내보내기 파일에 없는 메시지(삭제된 메시지, 사라지는 메시지 등)는 찾을 수 없어요. 실시간 동기화가 아니에요.
 - 카카오톡 PC 내보내기는 분 단위 시각만 있어서 같은 분의 메시지는 파일 순서를 따라요.
 - 내보내기 파일만으로는 누가 "나"인지 알 수 없어서 뷰어는 말풍선 좌우 대신 참여자별 색으로 구분해요.
-- Guard는 아직 아무 동작도 막지 않아요. Instagram 화면에서 "보호 켜짐 · 검증 안 됨"으로만 표시돼요. 완성되더라도 익명 열람이나 모든 활동 기록 차단을 보장하지 않아요.
+- Guard 규칙은 합성 페이지와 브라우저 테스트로만 확인했어요. 실제 Instagram에서 검증하기 전까지 "실제 사이트 검증 전"으로 표시하고, 화면 구조가 다르면 놓칠 수 있어요. 익명 열람이나 모든 활동 기록 차단을 보장하지 않아요.
 - 자동 생성 설명은 규칙 기반(의미 유사도 수준, 겹치는 단어, 참여자·날짜 일치)이며 LLM을 쓰지 않아요.
 
 ## 기술 스택
 
-Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · IndexedDB(`idb`) · Transformers.js(`@huggingface/transformers`, ONNX Runtime Web) · `node-html-parser` · `fflate` · Vitest · esbuild · Chrome Extension Manifest V3
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · IndexedDB(`idb`) · Transformers.js(`@huggingface/transformers`, ONNX Runtime Web) · `node-html-parser` · `fflate` · Vitest · happy-dom · Playwright · esbuild · Chrome Extension Manifest V3

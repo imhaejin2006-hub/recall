@@ -1,34 +1,28 @@
 /**
  * Instagram Web 콘텐츠 스크립트 (document_start).
- * Phase 3 에서 캡처 단계 이벤트 가로채기(pointer/click/keyboard)를 여기에 붙인다.
- * 지금은 설정을 읽어 상태를 계산하고 팝업에 알려주기만 한다 — 아무 동작도 막지 않으므로
- * 상태는 "검증 안 됨"(UNSUPPORTED)으로 보고된다.
+ * 설정을 읽기 전에도 기본 설정으로 바로 보호를 시작한다 — 페이지가 먼저 반응하는 틈을 두지 않는다.
  */
-import { computeStatus, type ProtectionStatus } from './status';
-import { DEFAULT_PREFERENCE, loadPreference, PREFERENCE_KEY } from './settings';
-import { ProtectionStateMachine, type ProtectionState } from './state';
+import { Guard } from './interceptor';
+import { RULESET_VERSION } from './rules';
+import { DEFAULT_PREFERENCE, loadPreference, PREFERENCE_KEY, savePreference, type ProtectionPreference } from './settings';
+import { computeStatus } from './status';
 
-const machine = new ProtectionStateMachine();
-let status: ProtectionStatus = computeStatus({ ...DEFAULT_PREFERENCE, protectionEnabled: false }, null);
+let pref: ProtectionPreference = DEFAULT_PREFERENCE;
 
-/** 상태 머신의 허용 전이만 거쳐 목표 상태로 이동 */
-export function settle(m: ProtectionStateMachine, target: ProtectionState) {
-  if (m.state === target) return;
-  if (m.state !== 'PROTECTED' && m.state !== 'DISABLED') m.to('PROTECTED');
-  if (m.state === 'DISABLED' && target !== 'DISABLED') m.to('PROTECTED');
-  if (m.state !== target) m.to(target);
-}
+const guard = new Guard({
+  doc: document,
+  win: window,
+  getPref: () => pref,
+  suspend: async (minutes) => {
+    pref = await savePreference({ ...pref, suspendedUntil: Date.now() + minutes * 60_000 });
+  },
+  openSettings: () => void chrome.runtime.sendMessage({ type: 'recall-guard:open-settings' }),
+});
+guard.install();
+guard.observe();
 
 async function refresh() {
-  const pref = await loadPreference();
-  status = computeStatus(pref, new URL(location.href));
-  const target: ProtectionState =
-    status.kind === 'off' || status.kind === 'suspended'
-      ? 'DISABLED'
-      : status.kind === 'verified' || status.kind === 'partially_verified'
-        ? 'PROTECTED'
-        : 'UNSUPPORTED'; // 확실하지 않으면 보호 표시 금지 (7.4)
-  settle(machine, target);
+  pref = await loadPreference();
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -36,7 +30,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  if (msg?.type === 'recall-guard:get-status') reply({ status, state: machine.state, url: location.href });
+  if (msg?.type === 'recall-guard:get-status')
+    reply({
+      status: computeStatus(pref, new URL(location.href)),
+      state: guard.machine.state,
+      detected: guard.detectedControls(),
+      recent: guard.log.slice(-5),
+      rulesetVersion: RULESET_VERSION,
+    });
   return false;
 });
 

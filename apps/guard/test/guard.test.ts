@@ -31,10 +31,16 @@ describe('설정 검증', () => {
 });
 
 describe('보호 상태 표시 — 켜짐과 검증됨을 구분 (4.7.1)', () => {
-  it('검증된 규칙이 없으면 보호 중이라고 표시하지 않는다', () => {
-    const s = computeStatus(DEFAULT_PREFERENCE, ig);
+  it('규칙이 없으면 보호 중이라고 표시하지 않는다', () => {
+    const s = computeStatus(DEFAULT_PREFERENCE, ig, []);
     expect(s.kind).toBe('enabled_unverified');
     expect(s.protectedActions).toEqual([]);
+  });
+  it('합성 페이지에서만 테스트한 규칙은 "실제 사이트 검증 전"으로 표시', () => {
+    const s = computeStatus(DEFAULT_PREFERENCE, ig);
+    expect(s.kind).toBe('active_unverified');
+    expect(s.protectedActions).toEqual(expect.arrayContaining(['like', 'follow', 'story_open', 'highlight_open']));
+    expect(s.verifiedActions).toEqual([]);
   });
   it('꺼짐 / 일시 중지 / 지원 안 되는 사이트', () => {
     expect(computeStatus({ ...DEFAULT_PREFERENCE, protectionEnabled: false }, ig).kind).toBe('off');
@@ -42,7 +48,15 @@ describe('보호 상태 표시 — 켜짐과 검증됨을 구분 (4.7.1)', () =>
     expect(computeStatus(DEFAULT_PREFERENCE, new URL('https://example.com')).kind).toBe('unsupported');
   });
   it('일부 동작만 검증된 경우 partially_verified', () => {
-    const likeRule: InteractionRule = { id: 'like-v1', action: 'like', paths: [/^\//], matches: () => true, verifiedOn: '2026-01-01' };
+    const likeRule: InteractionRule = {
+      id: 'like-v1',
+      action: 'like',
+      paths: [/^\//],
+      detect: () => null,
+      confidence: 'label',
+      verifiedOn: '2026-01-01',
+      description: 'test',
+    };
     const s = computeStatus(DEFAULT_PREFERENCE, ig, [likeRule]);
     expect(s.kind).toBe('partially_verified');
     expect(s.protectedActions).toEqual(['like']);

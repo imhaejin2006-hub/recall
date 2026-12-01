@@ -30,7 +30,7 @@ export const DEFAULT_PREFERENCE: ProtectionPreference = {
   websiteDomain: 'www.instagram.com',
   protectionEnabled: true,
   protectionMode: 'confirm',
-  blockedActionTypes: ['like', 'follow', 'dm_reaction', 'story_open', 'highlight_open'],
+  blockedActionTypes: ['like', 'follow', 'dm_reaction'],
   storyProtectionEnabled: true,
   highlightWarningEnabled: true,
   suspendedUntil: null,
@@ -54,6 +54,19 @@ export function sanitizePreference(raw: unknown): ProtectionPreference {
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : 0,
   };
 }
+
+/**
+ * 실제로 보호할 동작. 스토리·하이라이트는 팝업의 별도 토글(storyProtectionEnabled, highlightWarningEnabled)이 결정한다.
+ */
+export function effectiveActions(p: ProtectionPreference): ActionType[] {
+  const base: ActionType[] = p.blockedActionTypes.filter((a) => a !== 'story_open' && a !== 'highlight_open');
+  if (p.storyProtectionEnabled) base.push('story_open');
+  if (p.highlightWarningEnabled) base.push('highlight_open');
+  return base;
+}
+
+/** 팝업의 "보호할 동작" 목록에 보여줄 동작 (스토리·하이라이트는 별도 토글) */
+export const INTERACTION_ACTIONS = ACTION_TYPES.filter((a) => a !== 'story_open' && a !== 'highlight_open');
 
 export function isSuspended(p: ProtectionPreference, now = Date.now()) {
   return p.suspendedUntil !== null && p.suspendedUntil > now;

@@ -1,18 +1,36 @@
 {
   "manifest_version": 3,
   "name": "Recall Guard",
-  "version": "0.1.0",
-  "description": "Explore Freely. Interact Intentionally. — Instagram Web에서 의도하지 않은 좋아요·팔로우·스토리 열람을 막도록 돕습니다 (개발 중).",
+  "version": "0.2.0",
+  "description": "Explore Freely. Interact Intentionally. — Instagram Web에서 의도하지 않은 좋아요·팔로우·DM 반응·스토리 열람 전에 막거나 한 번 더 확인합니다.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage"],
-  "host_permissions": ["https://www.instagram.com/*"],
-  "action": { "default_popup": "popup.html", "default_title": "Recall Guard" },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.instagram.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Recall Guard"
+  },
   "content_scripts": [
     {
-      "matches": ["https://www.instagram.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start",
       "all_frames": false
     }
-  ]
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "popup.html",
+    "open_in_tab": true
+  }
 }

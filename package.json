@@ -15,7 +15,8 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "eval": "tsx scripts/eval-search.ts",
-    "bot": "npm run start -w @recall/telegram-bot"
+    "bot": "npm run start -w @recall/telegram-bot",
+    "test:guard:e2e": "npm run build -w @recall/guard && npm run test:e2e -w @recall/guard"
   },
   "engines": {
     "node": ">=20"

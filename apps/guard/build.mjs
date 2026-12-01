@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
 await build({
-  entryPoints: { content: 'src/content.ts', popup: 'src/popup.ts' },
+  entryPoints: { content: 'src/content.ts', popup: 'src/popup.ts', background: 'src/background.ts' },
   bundle: true,
   format: 'iife',
   target: 'chrome120',

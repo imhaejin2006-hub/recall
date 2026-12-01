@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>합성 피드</title></head>
+<body data-page="feed">
+<!-- 합성 데이터: 실제 Instagram 마크업을 복사하지 않고, 접근성 이름만 비슷하게 만든 테스트 페이지 -->
+<section aria-label="스토리">
+  <ul>
+    <li><div role="button" tabindex="0" aria-label="minji.k님의 스토리, 확인하지 않음" data-site-action="open-story-tray"><canvas></canvas><img alt="minji.k님의 프로필 사진" src=""></div></li>
+    <li><a href="/stories/jiho.park/" data-site-action="open-story-link">jiho.park</a></li>
+  </ul>
+</section>
+<article>
+  <header>
+    <a href="/minji.k/" role="link" data-site-action="open-story-avatar"><canvas></canvas><img alt="minji.k님의 프로필 사진" src=""></a>
+    <a href="/minji.k/" data-site-action="open-profile">minji.k</a>
+    <button type="button" data-site-action="follow-feed"><div>팔로우</div></button>
+    <div role="button" tabindex="0" data-site-action="more"><svg aria-label="옵션 더 보기"></svg></div>
+  </header>
+  <div class="media" data-site-dblclick="like-dblclick"><img alt="한강 노을 사진" src=""></div>
+  <section>
+    <div role="button" tabindex="0" data-site-action="like"><svg aria-label="좋아요"><title>좋아요</title></svg></div>
+    <div role="button" tabindex="0" data-site-action="open-comments"><svg aria-label="댓글 달기"></svg></div>
+    <div role="button" tabindex="0" data-site-action="open-share"><svg aria-label="게시물 공유"></svg></div>
+    <div role="button" tabindex="0" data-site-action="save"><svg aria-label="저장"></svg></div>
+  </section>
+  <ul><li>seoyeon <span>노을 진짜 예쁘다</span> <button type="button" data-site-action="like-comment"><svg aria-label="좋아요"></svg></button></li></ul>
+  <form data-site-submit="comment-submit">
+    <textarea aria-label="댓글 달기..." placeholder="댓글 달기..." data-site-enter="comment-enter"></textarea>
+    <div role="button" tabindex="0" data-site-action="comment-post">게시</div>
+  </form>
+</article>
+<div role="dialog" aria-label="공유">
+  <input type="text" aria-label="검색" placeholder="검색...">
+  <div role="button" tabindex="0" data-site-action="share-send">보내기</div>
+</div>
+<script type="module">import { installSite } from './site.mjs'; installSite(document, window);</script>
+</body></html>

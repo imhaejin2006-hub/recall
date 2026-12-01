@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>합성 DM</title></head>
+<body data-page="direct">
+<div role="grid" aria-label="메시지">
+  <div role="row"><div class="bubble" data-site-dblclick="dm-heart-dblclick">이번 주말에 시간 돼?</div>
+    <div role="button" tabindex="0" data-site-action="dm-react-open"><svg aria-label="반응 남기기"></svg></div>
+    <div role="button" tabindex="0" data-site-action="dm-reply"><svg aria-label="답장"></svg></div>
+  </div>
+  <div role="row"><a href="https://example.com/" data-site-action="dm-link">example.com</a></div>
+</div>
+<div role="button" tabindex="0" data-site-action="dm-heart"><svg aria-label="좋아요"></svg></div>
+<div>
+  <div role="textbox" contenteditable="true" aria-label="메시지" aria-placeholder="메시지 입력..." data-site-enter="dm-enter"></div>
+  <div role="button" tabindex="0" data-site-action="dm-send">보내기</div>
+</div>
+<script type="module">import { installSite } from './site.mjs'; installSite(document, window);</script>
+</body></html>
