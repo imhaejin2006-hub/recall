@@ -122,7 +122,7 @@ export default function DataPage() {
           }}
           className={`rounded-xl border-2 border-dashed p-6 text-center ${drag ? 'border-accent bg-accent-soft' : 'border-line'}`}
         >
-          <p className="text-sm">KakaoTalk TXT · Instagram JSON/HTML · ZIP 파일을 끌어다 놓거나</p>
+          <p className="text-sm">KakaoTalk TXT · Instagram JSON/HTML · Telegram result.json · ZIP 파일을 끌어다 놓거나</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             <Button variant="primary" onClick={() => input.current?.click()} disabled={!!busy}>
               파일 선택
@@ -207,6 +207,9 @@ export default function DataPage() {
             <p>
               <b className="text-ink">Instagram</b> — 설정 → 계정 센터 → <i>내 정보 다운로드</i> → 메시지 선택, 형식 JSON 또는 HTML → 받은 ZIP을 그대로 올리면
               <code> messages/inbox/…/message_N</code> 파일만 골라 읽어요.
+            </p>
+            <p>
+              <b className="text-ink">Telegram</b> — Telegram Desktop에서 채팅방 → ⋮ → <i>채팅 기록 내보내기</i> → 형식 <i>Machine-readable JSON</i> → 생성된 <code>result.json</code>을 올려요.
             </p>
           </div>
         </details>

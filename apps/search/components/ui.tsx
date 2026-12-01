@@ -3,7 +3,7 @@ import type { Platform } from '@recall/core';
 import { PLATFORM_LABEL } from '@/lib/format';
 
 export function PlatformBadge({ platform }: { platform: Platform | 'mixed' }) {
-  const dot = platform === 'kakaotalk' ? 'bg-kakao' : platform === 'instagram' ? 'bg-insta' : 'bg-muted';
+  const dot = platform === 'kakaotalk' ? 'bg-kakao' : platform === 'instagram' ? 'bg-insta' : platform === 'telegram' ? 'bg-sky-500' : 'bg-muted';
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-xs text-muted">
       <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />

@@ -37,7 +37,8 @@ export function segmentConversation(
     const name = (pid: string) => participants.get(pid)?.displayName ?? '알 수 없음';
     const combinedText = g.map((m) => `${name(m.senderId)}: ${m.text}`).join('\n');
     return {
-      id: id('seg', conversationId, g[0]!.id, g[g.length - 1]!.id, g.length),
+      // 내용 해시를 포함 → 메시지가 수정되면 새 세그먼트가 되어 임베딩을 다시 만든다
+      id: id('seg', conversationId, g[0]!.id, g.length, combinedText),
       conversationId,
       messageIds: g.map((m) => m.id),
       combinedText,

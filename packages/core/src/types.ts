@@ -4,7 +4,7 @@
  * 같은 ID가 나오므로 중복 제거·병합(10.4, 10.7)이 단순해진다.
  */
 
-export type Platform = 'kakaotalk' | 'instagram' | 'slack';
+export type Platform = 'kakaotalk' | 'instagram' | 'telegram' | 'slack';
 
 export type MessageType = 'text' | 'photo' | 'video' | 'audio' | 'file' | 'link' | 'system';
 
@@ -26,6 +26,8 @@ export interface ParsedConversation {
   /** 시간순으로 정렬된 메시지 */
   messages: ParsedMessage[];
   sourceFile: string;
+  /** 플랫폼이 주는 안정적인 대화 식별자(예: Telegram chat id). 있으면 제목 대신 대화 ID에 쓴다 */
+  externalId?: string;
 }
 
 export type ImportStatus =

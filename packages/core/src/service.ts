@@ -13,6 +13,7 @@ import type {
   DataSource,
   ImportStatus,
   Message,
+  ParsedConversation,
   Participant,
   SearchFilters,
 } from './types';
@@ -157,6 +158,56 @@ export class RecallService {
       progress(source.error);
       return report(parsed.skipped);
     }
+  }
+
+  /**
+   * 승인된 API 커넥터(예: Telegram Bot API)가 받은 새 메시지를 하나의 고정 소스에 이어 붙인다.
+   * 파일 가져오기와 같은 스키마·중복 제거·세그먼트 경로를 쓴다(제안서 4.2.1).
+   * 같은 originalId 의 다른 내용은 "수정됨"으로 반영한다.
+   */
+  async appendLive(
+    pc: ParsedConversation,
+    opts: { sourceId: string; archiveName: string; embedder?: Embedder | null },
+  ): Promise<{ added: number; edited: number; conversationId: string }> {
+    const at = this.now();
+    const source: DataSource = (await this.store.get<DataSource>('sources', opts.sourceId)) ?? {
+      id: opts.sourceId,
+      platform: pc.platform,
+      archiveName: opts.archiveName,
+      importedAt: at,
+      importStatus: 'READY',
+      messageCount: 0,
+      duplicateCount: 0,
+      conversationIds: [],
+    };
+    const norm = normalizeConversation(pc, source.id, at);
+    const convId = norm.conversation.id;
+    const existingConv = await this.store.get<Conversation>('conversations', convId);
+    const existingMsgs = existingConv ? await this.store.getByConversation<Message>('messages', convId) : [];
+    const merged = mergeMessages(existingMsgs, norm.messages);
+    await this.store.putMany('messages', [...merged.added, ...merged.touched]);
+    await this.store.putMany('participants', norm.participants);
+    const conv: Conversation = existingConv
+      ? {
+          ...existingConv,
+          title: pc.title || existingConv.title,
+          participantIds: [...new Set([...existingConv.participantIds, ...norm.conversation.participantIds])],
+          sourceIds: [...new Set([...existingConv.sourceIds, source.id])],
+          lastImportedAt: at,
+        }
+      : norm.conversation;
+    this.recount(conv, merged.merged);
+    await this.store.putMany('conversations', [conv]);
+    source.messageCount += merged.added.length;
+    source.duplicateCount += merged.duplicates;
+    if (!source.conversationIds.includes(convId)) source.conversationIds.push(convId);
+    await this.store.putMany('sources', [source]);
+    if (merged.added.length || merged.edited) {
+      await this.resegment(convId);
+      if (opts.embedder) await this.indexPending(opts.embedder);
+    }
+    this.invalidate();
+    return { added: merged.added.length, edited: merged.edited, conversationId: convId };
   }
 
   private recount(conv: Conversation, msgs: Message[]) {

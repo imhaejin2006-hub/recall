@@ -27,7 +27,7 @@ export function normalizeConversation(
   sourceId: string,
   importedAt: number,
 ): NormalizedConversation {
-  const convId = conversationId(parsed.platform, parsed.title);
+  const convId = conversationId(parsed.platform, parsed.externalId ? `#${parsed.externalId}` : parsed.title);
   const names = new Set([...parsed.participants, ...parsed.messages.map((m) => m.sender)]);
   const participants: Participant[] = [...names].map((name) => ({
     id: participantId(parsed.platform, name),
@@ -87,20 +87,32 @@ export function mergeMessages(existing: Message[], incoming: Message[]) {
   const added: Message[] = [];
   const touched: Message[] = [];
   let duplicates = 0;
+  let edited = 0;
   for (const m of incoming) {
     const prev = byId.get(m.id);
     if (prev) {
-      duplicates++;
       const src = m.sourceIds[0]!;
+      let changed = false;
+      // 플랫폼 원본 ID가 같은데 내용이 다르면 수정된 메시지 (예: Telegram edited_message)
+      if (prev.originalId && prev.originalId === m.originalId && prev.text !== m.text) {
+        prev.text = m.text;
+        prev.contentHash = m.contentHash;
+        prev.type = m.type;
+        edited++;
+        changed = true;
+      } else {
+        duplicates++;
+      }
       if (!prev.sourceIds.includes(src)) {
         prev.sourceIds = [...prev.sourceIds, src];
-        touched.push(prev);
+        changed = true;
       }
+      if (changed) touched.push(prev);
     } else {
       byId.set(m.id, m);
       added.push(m);
     }
   }
   const merged = [...byId.values()].sort(compareMessages);
-  return { merged, added, touched, duplicates };
+  return { merged, added, touched, duplicates, edited };
 }

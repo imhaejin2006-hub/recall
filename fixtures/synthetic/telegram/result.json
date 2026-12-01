@@ -1,0 +1,152 @@
+{
+ "name": "사진동아리 운영진",
+ "type": "private_supergroup",
+ "id": 1987654321,
+ "messages": [
+  {
+   "id": 301,
+   "type": "service",
+   "date": "2024-09-01T20:00:00",
+   "date_unixtime": "1725188400",
+   "actor": "하린",
+   "actor_id": "user1001",
+   "action": "create_group",
+   "title": "사진동아리 운영진",
+   "text": ""
+  },
+  {
+   "id": 302,
+   "type": "message",
+   "date": "2024-09-01T20:01:00",
+   "date_unixtime": "1725188460",
+   "from": "하린",
+   "from_id": "user1001",
+   "text": "이번 학기 MT 장소 후보 정리해봤어",
+   "text_entities": []
+  },
+  {
+   "id": 303,
+   "type": "message",
+   "date": "2024-09-01T20:02:00",
+   "date_unixtime": "1725188520",
+   "from": "하린",
+   "from_id": "user1001",
+   "text": [
+    "1안 가평 펜션 ",
+    {
+     "type": "bold",
+     "text": "1인 6만원"
+    },
+    ", 2안 춘천 캠핑장 1인 3만5천원"
+   ],
+   "text_entities": []
+  },
+  {
+   "id": 304,
+   "type": "message",
+   "date": "2024-09-01T20:04:00",
+   "date_unixtime": "1725188640",
+   "from": "태오",
+   "from_id": "user1003",
+   "text": "신입생 많이 오려면 회비 부담 적은 게 낫지 않을까",
+   "text_entities": []
+  },
+  {
+   "id": 305,
+   "type": "message",
+   "date": "2024-09-01T20:05:00",
+   "date_unixtime": "1725188700",
+   "from": "도윤",
+   "from_id": "user1002",
+   "text": "근데 캠핑장은 비 오면 답이 없어",
+   "text_entities": []
+  },
+  {
+   "id": 306,
+   "type": "message",
+   "date": "2024-09-01T20:07:00",
+   "date_unixtime": "1725188820",
+   "from": "하린",
+   "from_id": "user1001",
+   "text": "그럼 투표 올릴게. 금요일까지 정하자",
+   "text_entities": []
+  },
+  {
+   "id": 307,
+   "type": "message",
+   "date": "2024-09-06T18:30:00",
+   "date_unixtime": "1725615000",
+   "from": "하린",
+   "from_id": "user1001",
+   "text": "투표 결과 가평 펜션으로 확정! 예약금 20만원은 내가 먼저 냈어",
+   "text_entities": []
+  },
+  {
+   "id": 308,
+   "type": "message",
+   "date": "2024-09-06T18:31:00",
+   "date_unixtime": "1725615060",
+   "from": "태오",
+   "from_id": "user1003",
+   "text": "고생했어 회비 걷히면 바로 돌려줄게",
+   "text_entities": []
+  },
+  {
+   "id": 309,
+   "type": "message",
+   "date": "2024-10-14T22:10:00",
+   "date_unixtime": "1728911400",
+   "from": "도윤",
+   "from_id": "user1002",
+   "text": "",
+   "text_entities": [],
+   "photo": "photos/photo_1@14-10-2024_22-10-00.jpg"
+  },
+  {
+   "id": 310,
+   "type": "message",
+   "date": "2024-10-14T22:11:00",
+   "date_unixtime": "1728911460",
+   "from": "도윤",
+   "from_id": "user1002",
+   "text": "정기 출사 사진 공유 앨범에 올렸어요",
+   "text_entities": []
+  },
+  {
+   "id": 311,
+   "type": "message",
+   "date": "2024-10-14T22:15:00",
+   "date_unixtime": "1728911700",
+   "from": "태오",
+   "from_id": "user1003",
+   "text": [
+    "링크: ",
+    {
+     "type": "link",
+     "text": "https://example.com/album"
+    }
+   ],
+   "text_entities": []
+  },
+  {
+   "id": 312,
+   "type": "message",
+   "date": "2024-11-02T09:00:00",
+   "date_unixtime": "1730505600",
+   "from": "태오",
+   "from_id": "user1003",
+   "text": "다음 주 전시회 포스터 인쇄소 마감이 수요일이래",
+   "text_entities": []
+  },
+  {
+   "id": 313,
+   "type": "message",
+   "date": "2024-11-02T09:03:00",
+   "date_unixtime": "1730505780",
+   "from": "하린",
+   "from_id": "user1001",
+   "text": "포스터 시안은 내가 화요일 밤까지 보낼게",
+   "text_entities": []
+  }
+ ]
+}

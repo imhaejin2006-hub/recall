@@ -1,0 +1,21 @@
+{
+  "name": "@recall/telegram-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Recall Telegram 봇 — 공식 Bot API로 받은 대화를 기기 안에서 맥락 검색 (Phase 2 개념 증명)",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@recall/core": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

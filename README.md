@@ -8,6 +8,7 @@ Recall은 'Data & AI' 수업 프로젝트로 만드는 제품으로, 두 모듈�
 | 모듈 | 무엇을 하나 | 상태 |
 | --- | --- | --- |
 | **Recall Search** (`apps/search`) | 카카오톡·인스타그램에서 **직접 내보낸** 대화 파일을 브라우저 안에서 읽어, 정확한 단어 대신 *상황 설명*으로 검색하고 읽기 전용으로 다시 보는 웹앱 | ✅ Phase 1 구현 |
+| **Recall 봇** (`apps/telegram-bot`) | Telegram 공식 Bot API로 받은 그룹 대화(관리자 동의 후)와 Telegram Desktop 내보내기를 내 컴퓨터에 암호화 저장하고, Telegram 개인 채팅에서 문장으로 검색 | 🧪 Phase 2 개념 증명 |
 | **Recall Guard** (`apps/guard`) | Instagram Web에서 실수로 좋아요·팔로우·DM 반응·스토리 열람을 하지 않게 돕는 Chrome(MV3) 확장 | 🧱 뼈대만 있음 (Phase 3) |
 
 ## 원칙
@@ -35,9 +36,10 @@ npm run dev
 처음 한 번은 다국어 임베딩 모델(약 120MB)을 내려받아 브라우저에 캐시해요. 모델이 준비되기 전이나 의미 검색을 끄면 키워드 검색으로 동작해요.
 
 ```bash
-npm test          # 단위·통합 테스트 (core 24개, guard 5개)
+npm test          # 단위·통합 테스트 (core 28개, guard 5개, telegram-bot 16개)
 npm run eval      # 합성 데이터로 검색 품질 평가 (실제 모델 사용)
 npm run build     # 웹앱 정적 빌드 + 확장 프로그램 빌드
+npm run bot       # Telegram 봇 실행 (설정: apps/telegram-bot/README.md)
 ```
 
 Guard 확장 설치: `npm run build:guard` → `chrome://extensions` → 개발자 모드 → **압축해제된 확장 프로그램 로드** → `apps/guard/dist`.
@@ -47,7 +49,7 @@ Guard 확장 설치: `npm run build:guard` → `chrome://extensions` → 개발�
 ```
 recall/
 ├─ packages/core/        # @recall/core — 플랫폼 독립 로직 (웹앱·평가 스크립트·향후 Slack 커넥터가 공유)
-│  ├─ src/parsers/       #   KakaoTalk TXT(PC·Android·iOS), Instagram JSON·HTML, ZIP 라우팅
+│  ├─ src/parsers/       #   KakaoTalk TXT(PC·Android·iOS), Instagram JSON·HTML, Telegram Desktop JSON, ZIP 라우팅
 │  ├─ src/normalize.ts   #   내부 스키마(제안서 6장) 정규화, 결정적 ID, 중복 제거·병합
 │  ├─ src/segment.ts     #   맥락 세그먼트(시간 간격·길이 기준)
 │  ├─ src/bm25.ts        #   BM25 (한국어 음절 바이그램 토큰화)
@@ -59,6 +61,10 @@ recall/
 ├─ apps/search/          # @recall/search — Next.js + TypeScript + Tailwind (정적 export)
 │  ├─ app/               #   홈 · 대화 검색 · 대화 목록/읽기 전용 뷰어 · 북마크 · 데이터 관리 · 보호 설정
 │  └─ lib/embed.worker.ts#   Web Worker에서 임베딩 (UI 멈춤 방지)
+├─ apps/telegram-bot/    # @recall/telegram-bot — 공식 Bot API 봇 (long polling, 암호화 파일 저장소)
+│  ├─ src/api.ts         #   Bot API 클라이언트 (429·5xx 재시도, 401·409 중단)
+│  ├─ src/bot.ts         #   동의 기반 그룹 기록, 운영자 전용 검색, 내보내기 가져오기
+│  └─ src/secureStore.ts #   AES-256-GCM 암호화 저장소
 ├─ apps/guard/           # @recall/guard — Chrome MV3 확장 뼈대 (esbuild)
 │  ├─ src/state.ts       #   보호 상태 머신 (제안서 7.4)
 │  ├─ src/settings.ts    #   보호 설정 저장/검증 (chrome.storage.local)
@@ -85,20 +91,23 @@ recall/
 
 ## 검색 품질 (합성 데이터)
 
-`npm run eval` 결과 — 질의 15개(한국어 11, 영어 4), 상위 5개 안에 정답 메시지가 있는 비율(제안서 14.1):
+`npm run eval` 결과 — 질의 18개(한국어 14, 영어 4), 상위 5개 안에 정답 메시지가 있는 비율(제안서 14.1):
 
 | 방식 | Top-1 | Top-5 |
 | --- | --- | --- |
-| 키워드 전용 (BM25 + 메타데이터) | 40% | 60% |
-| 하이브리드 (의미 + 키워드 + 메타데이터) | 67% | **100%** |
+| 키워드 전용 (BM25 + 메타데이터) | 44% | 61% |
+| 하이브리드 (의미 + 키워드 + 메타데이터) | 72% | **100%** |
 
-> 직접 만든 소규모 합성 데이터(대화 4개, 세그먼트 12개)라서 실제 성능을 보장하지 않아요. 자세한 내용은 [docs/eval-results.md](docs/eval-results.md).
+> 직접 만든 소규모 합성 데이터(대화 5개)라서 실제 성능을 보장하지 않아요. 자세한 내용은 [docs/eval-results.md](docs/eval-results.md).
 
 ## 로드맵 (제안서 13.1)
 
 - [x] **Phase 1 — Recall Search**: 파일 가져오기, 정규화, 로컬 하이브리드 검색, 맥락 재구성, 읽기 전용 뷰어
   - [ ] 남은 일: 검색 기록(선택 저장), 북마크 폴더 관리, 참여자 별칭 연결 UI, AI 재랭킹, 대용량 아카이브 성능 측정
-- [ ] **Phase 2 — 공식 API 개념 증명**: Slack 테스트 워크스페이스, 최소 권한 OAuth, `conversations.history`/`replies` 조회, 같은 스키마로 정규화, 요청 범위 처리. API 데이터 처리 권한이 제한되면 AI 검색은 합성 데이터로만 검증. API 영구 색인은 기본 꺼짐.
+- [ ] **Phase 2 — 공식 API 개념 증명**
+  - [x] Telegram Bot API 봇: 관리자 opt-in 그룹 기록, 수정 메시지 반영, Desktop 내보내기 병합, 운영자 전용 검색, 암호화 저장, 오류 처리 — 가짜 API 자동 검증 완료, 실제 봇 검증은 [체크리스트](docs/phase2-telegram-validation.md)
+  - [ ] 실제 Telegram 봇·테스트 그룹으로 체크리스트 수행
+  - [ ] Slack 테스트 워크스페이스, 최소 권한 OAuth, `conversations.history`/`replies` 조회, 같은 스키마로 정규화, 요청 범위 처리. API 데이터 처리 권한이 제한되면 AI 검색은 합성 데이터로만 검증. API 영구 색인은 기본 꺼짐.
 - [ ] **Phase 3 — Recall Guard**: Chrome MV3 확장, 좋아요/팔로우/반응/보내기 컨트롤 보호, 엄격·확인 모드, 스토리·하이라이트 열기 전 경고, 보호 상태(켜짐 vs 검증됨) 표시, 자동 브라우저 회귀 테스트
   - [x] 지금 있는 뼈대: 매니페스트(최소 권한: `storage` + `www.instagram.com`), 팝업 설정, 설정 저장·검증, 상태 머신, 상태 계산, 빈 규칙 레지스트리
 - [ ] **Phase 4 — 실험적 검증**: 공식 하이라이트 메타데이터 가용성, 다른 브라우저·모바일 웹 가능성, 다른 메신저 연동(최신 약관 확인 후)

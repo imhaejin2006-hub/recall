@@ -3,6 +3,7 @@ import type { Platform } from '@recall/core';
 export const PLATFORM_LABEL: Record<Platform | 'mixed', string> = {
   kakaotalk: '카카오톡',
   instagram: 'Instagram',
+  telegram: 'Telegram',
   slack: 'Slack',
   mixed: '여러 플랫폼',
 };

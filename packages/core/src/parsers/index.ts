@@ -1,6 +1,7 @@
 import { unzipSync } from 'fflate';
 import type { ParsedConversation } from '../types';
 import { looksLikeKakao, parseKakaoTxt } from './kakao';
+import { looksLikeTelegramExport, parseTelegramExport } from './telegram';
 import {
   looksLikeInstagramHtml,
   looksLikeInstagramJson,
@@ -10,6 +11,7 @@ import {
 
 export { parseKakaoTxt } from './kakao';
 export { parseInstagramJson, parseInstagramHtml, parseIgDate } from './instagram';
+export { parseTelegramExport, telegramText, telegramChatKey } from './telegram';
 
 export interface ImportFile {
   name: string;
@@ -66,8 +68,12 @@ function parseOne(f: ImportFile, out: ParseOutcome, depth: number): void {
     }
     if (lower.endsWith('.json')) {
       const obj = JSON.parse(text) as unknown;
+      if (looksLikeTelegramExport(obj)) {
+        for (const c of parseTelegramExport(obj, f.name)) pushIfAny(c, out);
+        return;
+      }
       if (!looksLikeInstagramJson(obj)) {
-        out.skipped.push({ name: f.name, reason: 'Instagram 메시지 JSON이 아닙니다.' });
+        out.skipped.push({ name: f.name, reason: 'Instagram 또는 Telegram 대화 JSON이 아닙니다.' });
         return;
       }
       pushIfAny(parseInstagramJson(text, f.name), out);
@@ -92,6 +98,7 @@ function isCandidateInZip(name: string): boolean {
   const base = name.split('/').pop() ?? name;
   if (/\.txt$/i.test(base)) return true;
   if (/^message_\d+\.(json|html?)$/i.test(base)) return true;
+  if (/^result\.json$/i.test(base)) return true; // Telegram Desktop 내보내기
   return false;
 }
 

@@ -108,6 +108,7 @@ function SearchInner() {
             <option value="">전체</option>
             <option value="kakaotalk">{PLATFORM_LABEL.kakaotalk}</option>
             <option value="instagram">{PLATFORM_LABEL.instagram}</option>
+            <option value="telegram">{PLATFORM_LABEL.telegram}</option>
           </Select>
           <Select label="참여자" value={participant} onChange={setParticipant}>
             <option value="">전체</option>

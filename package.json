@@ -4,14 +4,20 @@
   "type": "module",
   "version": "0.1.0",
   "description": "Recall — AI 맥락 검색(Recall Search)과 상호작용 보호(Recall Guard) 모노레포",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @recall/search",
     "build": "npm run build -w @recall/search && npm run build -w @recall/guard",
     "build:guard": "npm run build -w @recall/guard",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "eval": "tsx scripts/eval-search.ts"
+    "eval": "tsx scripts/eval-search.ts",
+    "bot": "npm run start -w @recall/telegram-bot"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

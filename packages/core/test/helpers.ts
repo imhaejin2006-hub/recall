@@ -9,6 +9,7 @@ export const fixturePaths = [
   'kakaotalk_mobile_team.txt',
   'instagram/inbox/jiho_1029384756/message_1.json',
   'instagram/inbox/seoyeon_5647382910/message_1.html',
+  'telegram/result.json',
 ];
 
 export function readFixture(rel: string): string {

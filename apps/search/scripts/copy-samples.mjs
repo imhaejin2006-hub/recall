@@ -10,6 +10,7 @@ const files = [
   'kakaotalk_mobile_team.txt',
   'instagram/inbox/jiho_1029384756/message_1.json',
   'instagram/inbox/seoyeon_5647382910/message_1.html',
+  'telegram/result.json',
 ];
 mkdirSync(dst, { recursive: true });
 for (const f of files) cpSync(src + f, dst + f, { recursive: true });

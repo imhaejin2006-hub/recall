@@ -72,13 +72,13 @@ describe('RecallService (메모리 저장소 + 테스트 임베더)', () => {
     return { svc, embedder, report };
   };
 
-  it('네 가지 형식을 모두 가져오고 READY 상태가 된다', async () => {
+  it('다섯 가지 형식을 모두 가져오고 READY 상태가 된다', async () => {
     const { svc, report } = await make();
     expect(report.history).toEqual(['EMPTY', 'VALIDATING', 'PARSING', 'INDEXING', 'READY']);
-    expect(report.conversations).toBe(4);
+    expect(report.conversations).toBe(5);
     expect(report.skipped).toEqual([]);
     const st = await svc.stats();
-    expect(st.conversations).toBe(4);
+    expect(st.conversations).toBe(5);
     expect(st.embeddedSegments).toBe(st.segments);
   });
 

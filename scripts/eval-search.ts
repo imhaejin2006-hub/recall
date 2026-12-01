@@ -22,6 +22,7 @@ const files: ImportFile[] = [
   'kakaotalk_mobile_team.txt',
   'instagram/inbox/jiho_1029384756/message_1.json',
   'instagram/inbox/seoyeon_5647382910/message_1.html',
+  'telegram/result.json',
 ].map((n) => ({ name: n, data: new Uint8Array(readFileSync(root + n)) }));
 const queries: { query: string; expect: string }[] = JSON.parse(readFileSync(root + 'eval-queries.json', 'utf8'));
 

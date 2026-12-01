@@ -49,6 +49,20 @@ export class MemoryRecordStore implements RecordStore {
   async clearAll() {
     this.data.clear();
   }
+
+  /** 영속화(예: 암호화 파일 저장)를 위한 전체 스냅샷 */
+  exportTables(): Partial<Record<StoreName, unknown[]>> {
+    const out: Partial<Record<StoreName, unknown[]>> = {};
+    for (const [name, t] of this.data) out[name] = [...t.values()];
+    return out;
+  }
+
+  importTables(tables: Partial<Record<StoreName, unknown[]>>) {
+    this.data.clear();
+    for (const [name, rows] of Object.entries(tables) as [StoreName, { id: string }[]][]) {
+      this.data.set(name, new Map(rows.map((r) => [r.id, r])));
+    }
+  }
 }
 
 const ALL_STORES: StoreName[] = ['sources', 'conversations', 'participants', 'messages', 'segments', 'bookmarks', 'meta'];
