@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>Recall Guard</title>
+    <style>
+      :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e2dc; --bg:#fff; --accent:#3d5afe; --warn:#b45309; --ok:#047857; }
+      @media (prefers-color-scheme: dark) { :root { --ink:#ececf0; --muted:#9c9ca6; --line:#2e2e35; --bg:#1d1d21; --accent:#8c9eff; --warn:#fbbf24; --ok:#34d399; } }
+      body { width: 320px; margin: 0; padding: 14px; font: 13px/1.45 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif; color: var(--ink); background: var(--bg); }
+      h1 { font-size: 15px; margin: 0 0 2px; }
+      .muted { color: var(--muted); font-size: 12px; }
+      .status { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 10px 0; }
+      .status b { display: block; }
+      .status[data-kind="verified"] b { color: var(--ok); }
+      .status[data-kind="enabled_unverified"] b, .status[data-kind="partially_verified"] b { color: var(--warn); }
+      fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; padding: 6px 10px 8px; }
+      legend { font-weight: 600; padding: 0 4px; }
+      label { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+      .row { display: flex; justify-content: space-between; align-items: center; }
+      button { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <div>
+        <h1>Recall Guard</h1>
+        <div class="muted" id="site">현재 사이트 확인 중…</div>
+      </div>
+      <label><input type="checkbox" id="enabled" /> 보호</label>
+    </div>
+    <div class="status" id="status" role="status"><b id="status-label">상태 확인 중</b><span class="muted" id="status-detail"></span></div>
+    <fieldset>
+      <legend>보호 수준</legend>
+      <label><input type="radio" name="mode" value="confirm" /> 확인 모드 — 누르기 전에 한 번 더 물어보기</label>
+      <label><input type="radio" name="mode" value="strict" /> 엄격 모드 — 설정을 바꾸기 전까지 막기</label>
+    </fieldset>
+    <fieldset id="actions"><legend>보호할 동작</legend></fieldset>
+    <fieldset>
+      <legend>스토리·하이라이트</legend>
+      <label><input type="checkbox" id="story" /> 스토리 열기 전 경고</label>
+      <label><input type="checkbox" id="highlight" /> 하이라이트 열기 전 경고 (게시 시각 확인 불가 시)</label>
+    </fieldset>
+    <div class="row">
+      <button id="suspend">10분간 일시 중지</button>
+      <span class="muted">v0.1 · Phase 3 개발 중</span>
+    </div>
+    <p class="muted">이 확장은 활동 기록을 숨기거나 익명 열람을 보장하지 않아요. 검증되지 않은 동작은 보호된다고 표시하지 않아요.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>

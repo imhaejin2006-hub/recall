@@ -1,0 +1,17 @@
+[
+  { "query": "여행 계획하면서 숙박비 때문에 의견이 갈렸던 대화", "expect": "18만원은 좀 아니지 않아" },
+  { "query": "Find the conversation where we disagreed about accommodation costs while planning our trip", "expect": "18만원은 좀 아니지 않아" },
+  { "query": "학교 근처 맛집 추천받았던 거", "expect": "온기국밥" },
+  { "query": "When did my friend recommend that restaurant near the university?", "expect": "온기국밥" },
+  { "query": "빌린 돈 갚겠다고 했던 메시지", "expect": "금요일에 꼭 이체할게" },
+  { "query": "방학 때 언제 만날지 정했던 대화", "expect": "7월 10일 수요일 오후 2시" },
+  { "query": "Find the discussion where we decided to meet during the summer vacation", "expect": "7월 10일 수요일 오후 2시" },
+  { "query": "헤어지자고 얘기했던 대화", "expect": "그만하는 게 맞는 것 같아" },
+  { "query": "Find the conversation where we discussed breaking up", "expect": "그만하는 게 맞는 것 같아" },
+  { "query": "제주도 차 빌리는 돈으로 싸웠던 거", "expect": "3일에 42만원" },
+  { "query": "when did we argue about the rental car", "expect": "that's not fair" },
+  { "query": "빌려간 책 돌려달라고 했던 메시지", "expect": "통계학 책" },
+  { "query": "조별과제 역할 나눈 거", "expect": "전처리랑 시각화" },
+  { "query": "데이터 수집이 늦어져서 사과한 대화", "expect": "크롤링이 막혀서" },
+  { "query": "퀴즈 시험 범위 알려준 대화", "expect": "회귀분석까지" }
+]

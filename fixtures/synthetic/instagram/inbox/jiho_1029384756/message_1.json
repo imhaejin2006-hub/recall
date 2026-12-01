@@ -1,0 +1,95 @@
+{
+  "participants": [
+    {
+      "name": "ì§í¸"
+    },
+    {
+      "name": "ëì¤"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1687066260000,
+      "share": {
+        "link": "https://example.com/lost-and-found",
+        "share_text": "분실물 보관 안내"
+      },
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ëì¤",
+      "timestamp_ms": 1687066200000,
+      "content": "ì ê²½ë¹ì¤ì ë§¡ê²¨ëê²",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1687064520000,
+      "content": "í¹ì ë´ ì¶©ì ê¸° ëíí ìì´?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ëì¤",
+      "timestamp_ms": 1682957760000,
+      "content": "Liked a message",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1682957700000,
+      "content": "ì. ê·¸ëë ê·¸ëì ê³ ë§ì ì´",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ëì¤",
+      "timestamp_ms": 1682957520000,
+      "content": "ì¡°ê¸ë§ ìê°í  ìê° ì¤ ì ìì´?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1682957340000,
+      "content": "ìë¡ ì§ì³ ìë ê² ê°ì. ì°ë¦¬ ì´ì  ê·¸ë§íë ê² ë§ë ê² ê°ì",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ëì¤",
+      "timestamp_ms": 1682957220000,
+      "content": "ëë ê·¸ë ê² ëê¼ì´",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1682957100000,
+      "content": "ì°ë¦¬ ìì¦ ì°ë½ë ìì£¼ ì íê³  ë§ëë©´ ê³ì ì¸ì°ë ê² ê°ì",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1678545720000,
+      "photos": [
+        {
+          "uri": "messages/inbox/jiho_1029384756/photos/1.jpg"
+        }
+      ],
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ëì¤",
+      "timestamp_ms": 1678545660000,
+      "content": "ì ë¤ìì ë´ê° í ì´ê²",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "ì§í¸",
+      "timestamp_ms": 1678545600000,
+      "content": "ì¤ë ìí ì¬ë°ìë¤ ãã",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "ì§í¸",
+  "is_still_participant": true,
+  "thread_path": "inbox/jiho_1029384756",
+  "magic_words": []
+}
