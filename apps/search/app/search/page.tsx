@@ -129,13 +129,13 @@ function SearchInner() {
               </option>
             ))}
           </Select>
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-muted">시작일</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm" />
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="block min-h-9 w-full min-w-0 appearance-none rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm" />
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-muted">종료일</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm" />
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="block min-h-9 w-full min-w-0 appearance-none rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm" />
           </label>
           <Button type="submit" variant="primary" disabled={busy || !query.trim()} className="col-span-2 px-5 py-2.5 sm:ml-auto sm:py-2">
             {busy ? '찾는 중…' : '검색'}

@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "eval": "tsx scripts/eval-search.ts",
     "bot": "npm run start -w @recall/telegram-bot",
-    "test:guard:e2e": "npm run build -w @recall/guard && npm run test:e2e -w @recall/guard"
+    "test:guard:e2e": "npm run build -w @recall/guard && npm run test:e2e -w @recall/guard",
+    "build:ios-web": "npm run build -w @recall/search && rm -rf apps/ios/WebBundle/site && mkdir -p apps/ios/WebBundle && cp -R apps/search/out apps/ios/WebBundle/site"
   },
   "engines": {
     "node": ">=20"

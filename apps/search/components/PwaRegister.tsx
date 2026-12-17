@@ -7,6 +7,8 @@ import { asset } from '@/lib/base';
 export function PwaRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+    // iPhone 앱(Recall for iOS) 안에서는 앱이 파일을 직접 제공하므로 서비스 워커가 필요 없다
+    if ((window as unknown as { webkit?: { messageHandlers?: { recallNative?: unknown } } }).webkit?.messageHandlers?.recallNative) return;
     navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => undefined);
   }, []);
   return null;

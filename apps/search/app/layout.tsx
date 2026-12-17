@@ -3,6 +3,7 @@ import './globals.css';
 import { Nav } from '@/components/Nav';
 import { PwaRegister } from '@/components/PwaRegister';
 import { IndexKeeper } from '@/components/IndexKeeper';
+import { InboxImporter } from '@/components/InboxImporter';
 import { asset } from '@/lib/base';
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaRegister />
         <IndexKeeper />
         <Nav />
+        <InboxImporter />
         <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">{children}</main>
         <footer className="mx-auto max-w-5xl px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs text-muted">
           Explore Freely. Interact Intentionally. · 모든 대화 데이터는 이 브라우저(IndexedDB)에만 저장되고 처리됩니다.
