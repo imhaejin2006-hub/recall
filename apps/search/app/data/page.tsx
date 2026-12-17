@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Conversation, DataSource, ImportFile, ImportProgress, ImportReport, ImportStatus } from '@recall/core';
 import { Button, Card, Empty, PageTitle, PlatformBadge } from '@/components/ui';
+import { asset } from '@/lib/base';
 import { fmtBytes, fmtDateTime } from '@/lib/format';
 import {
   bumpData,
@@ -40,6 +41,25 @@ export default function DataPage() {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => setSemantic(semanticEnabled()), []);
+
+  // 휴대폰 공유 시트(Android, 홈 화면에 추가한 Recall)로 받은 파일 — 서비스 워커가 잠깐 넣어 둔 것을 가져오고 바로 지운다
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('shared') || !('caches' in window)) return;
+    (async () => {
+      const cache = await caches.open('recall-share');
+      const index = await cache.match(asset('/__shared/index.json')).then((r) => r?.json() as Promise<{ key: string; name: string }[]> | undefined);
+      const files: ImportFile[] = [];
+      for (const it of index ?? []) {
+        const r = await cache.match(it.key);
+        if (r) files.push({ name: it.name, data: new Uint8Array(await r.arrayBuffer()) });
+      }
+      await caches.delete('recall-share');
+      history.replaceState(null, '', location.pathname);
+      if (files.length) await importFiles(files, files.map((f) => f.name).join(', ') + ' (공유로 받음)');
+      else setProgress({ status: 'ERROR', detail: '공유된 파일을 찾지 못했어요. "파일 선택"으로 다시 올려 주세요.' });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     (async () => {
       const svc = await getService();
@@ -73,10 +93,10 @@ export default function DataPage() {
   }
 
   async function loadSamples() {
-    const names: string[] = await fetch('/samples/manifest.json').then((r) => r.json());
+    const names: string[] = await fetch(asset('/samples/manifest.json')).then((r) => r.json());
     const files = await Promise.all(
       names.map(async (n) => {
-        const buf: ArrayBuffer = await (await fetch(`/samples/${n}`)).arrayBuffer();
+        const buf: ArrayBuffer = await (await fetch(asset(`/samples/${n}`))).arrayBuffer();
         return { name: n, data: new Uint8Array(buf) };
       }),
     );
@@ -135,7 +155,7 @@ export default function DataPage() {
             ref={input}
             type="file"
             multiple
-            accept=".txt,.json,.html,.htm,.zip"
+            accept=".txt,.csv,.json,.html,.htm,.zip"
             className="hidden"
             onChange={(e) => {
               void onPick(e.target.files);
@@ -202,7 +222,11 @@ export default function DataPage() {
           <div className="mt-2 space-y-2 text-muted">
             <p>
               <b className="text-ink">카카오톡</b> — 채팅방 → 메뉴(≡) → 설정 → <i>대화 내용 내보내기</i> → 텍스트만 저장(.txt). PC 버전은 채팅방 메뉴의
-              <i> 대화 내보내기</i>를 사용해요.
+              <i> 대화 내보내기</i>를 사용해요. 최신 PC·Mac 버전은 .csv로 저장되는데, 그대로 올리면 돼요.
+            </p>
+            <p>
+              <b className="text-ink">휴대폰에서 바로</b> — iPhone은 내보내기 공유 화면에서 <i>파일에 저장</i>한 뒤 여기서 <i>파일 선택</i>으로 골라요. Android는
+              Recall을 홈 화면에 추가해 두면 공유 화면에서 <i>Recall</i>을 바로 고를 수 있어요. 파일은 이 휴대폰 안에서만 읽어요.
             </p>
             <p>
               <b className="text-ink">Instagram</b> — 설정 → 계정 센터 → <i>내 정보 다운로드</i> → 메시지 선택, 형식 JSON 또는 HTML → 받은 ZIP을 그대로 올리면

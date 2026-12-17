@@ -14,6 +14,17 @@ export function installSite(doc, win) {
     const el = e.target.closest('[data-site-dblclick]');
     if (el) record(el.dataset.siteDblclick);
   });
+  // 휴대폰 웹: 사이트가 터치 두 번(두 번째 touchend)을 직접 세어 "두 번 탭 좋아요"를 만든다
+  let lastTap = { at: 0, el: null };
+  doc.addEventListener('touchend', (e) => {
+    const el = e.target.closest('[data-site-dblclick]');
+    if (!el) return;
+    const now = Date.now();
+    if (lastTap.el === el && now - lastTap.at < 300) {
+      record(`${el.dataset.siteDblclick}:tap`);
+      lastTap = { at: 0, el: null };
+    } else lastTap = { at: now, el };
+  });
   doc.addEventListener('keydown', (e) => {
     const box = e.target.closest('[data-site-enter]');
     if (box && e.key === 'Enter' && !e.shiftKey) {

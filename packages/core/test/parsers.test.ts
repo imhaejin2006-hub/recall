@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zipSync } from 'fflate';
-import { parseFiles, parseIgDate, parseInstagramHtml, parseInstagramJson, parseKakaoTxt, fixMojibake } from '../src';
+import { parseFiles, parseIgDate, parseInstagramHtml, parseInstagramJson, parseKakaoCsv, parseKakaoTxt, fixMojibake } from '../src';
 import { fixtureFile, readFixture } from './helpers';
 
 describe('KakaoTalk TXT', () => {
@@ -97,5 +97,38 @@ describe('parseFiles (검증·라우팅)', () => {
     ]);
     expect(out.conversations).toHaveLength(0);
     expect(out.skipped).toHaveLength(3);
+  });
+});
+
+describe('KakaoTalk CSV (PC·Mac 최신 내보내기)', () => {
+  it('Date,User,Message 형식을 따옴표·줄바꿈·쉼표까지 해석한다', () => {
+    const c = parseKakaoCsv(readFixture('kakaotalk_pc_minji.csv'), 'KakaoTalk_Chat_민지_2024-12-01-21-03-11.csv');
+    expect(c.platform).toBe('kakaotalk');
+    expect(c.title).toBe('민지');
+    expect(c.participants).toEqual(['민지', '도윤']);
+    expect(c.messages).toHaveLength(6);
+    expect(c.messages[2]!.text).toBe('잘 곳은 해운대 쪽 에어비앤비 어때? 오션뷰인데, 1박에 18만원');
+    expect(c.messages[3]!.text).toBe('헐 18만원은 좀 아니지 않아?\n광안리 쪽도 찾아볼게');
+    expect(c.messages[4]!.text).toBe('"오션뷰"는 포기 못 해 ㅋㅋ');
+    expect(c.messages[5]!.type).toBe('photo');
+    expect(new Date(c.messages[0]!.sentAt).getHours()).toBe(21);
+  });
+
+  it('헤더 없는 CSV와 오전/오후 표기도 받는다', () => {
+    const c = parseKakaoCsv('2024. 3. 2. 오후 3:12,"민지","안녕"\r\n2024. 3. 2. 오전 12:05,"도윤","응"\r\n', 'chat.csv');
+    expect(c.messages.map((m) => [m.sender, new Date(m.sentAt).getHours()])).toEqual([
+      ['도윤', 0],
+      ['민지', 15],
+    ]);
+  });
+
+  it('parseFiles가 .csv를 카카오톡으로 보내고, 다른 CSV는 건너뛴다', () => {
+    const out = parseFiles([
+      { name: 'KakaoTalk_Chat_민지.csv', data: readFixture('kakaotalk_pc_minji.csv') },
+      { name: 'grades.csv', data: 'name,score\n민지,90\n' },
+    ]);
+    expect(out.conversations).toHaveLength(1);
+    expect(out.conversations[0]!.messages).toHaveLength(6);
+    expect(out.skipped.map((s) => s.name)).toEqual(['grades.csv']);
   });
 });

@@ -189,6 +189,81 @@ await test('팝업(설정 페이지)이 상태와 검증 여부를 구분해 표
 await ctx.close();
 rmSync(profile, { recursive: true, force: true });
 
+// ---- 휴대폰 터치 (Chromium 모바일 에뮬레이션: 실제 터치 이벤트 → 브라우저가 click 합성) ----
+const mprofile = mkdtempSync(join(tmpdir(), 'recall-guard-e2e-m-'));
+const mctx = await chromium.launchPersistentContext(mprofile, {
+  channel: 'chromium',
+  headless: true,
+  hasTouch: true,
+  isMobile: true,
+  viewport: { width: 390, height: 844 },
+  args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+});
+await mctx.route('**/*', (route) => {
+  const url = new URL(route.request().url());
+  if (url.protocol === 'chrome-extension:') return route.continue();
+  if (url.hostname !== 'www.instagram.com') {
+    blocked.push(url.href);
+    return route.abort();
+  }
+  if (url.pathname.endsWith('/site.mjs')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(join(FIX, 'site.mjs')) });
+  const file = PAGES[url.pathname];
+  return file ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync(join(FIX, file)) }) : route.fulfill({ status: 404, body: '' });
+});
+async function mtest(name, fn) {
+  const page = await mctx.newPage();
+  try {
+    await fn(page);
+    results.push(['✔', `[휴대폰] ${name}`]);
+  } catch (e) {
+    results.push(['✘', `[휴대폰] ${name}`, e.message.split('\n')[0]]);
+  } finally {
+    await page.close();
+  }
+}
+/** 화면 안에서 실제로 그 요소가 맨 위에 있는 지점 (다른 요소에 가려지거나 화면 밖인 곳을 피함) */
+const center = (page, selector) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    el.scrollIntoView({ block: 'center' });
+    // 보이는 부분의 가운데 — 가장자리는 휴대폰 브라우저의 터치 보정이 옆 버튼으로 붙일 수 있다
+    const r = el.getBoundingClientRect();
+    const x = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
+    const y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
+    if (!el.contains(document.elementFromPoint(x, y))) throw new Error(`탭할 수 있는 지점 없음: ${sel}`);
+    return { x, y };
+  }, selector);
+
+await mtest('하트 탭 → 안내 창 → 한 번 허용', async (page) => {
+  await open(page, '/');
+  await site(page, 'like').tap();
+  await title(page).waitFor();
+  assert.deepEqual(await actions(page), []);
+  await btn(page, 'allow').tap();
+  assert.deepEqual(await actions(page), ['like']);
+});
+
+await mtest('사진 두 번 탭 좋아요 → 막고 "보호 중지"만 제안', async (page) => {
+  await open(page, '/');
+  const p = await center(page, '.media');
+  await page.touchscreen.tap(p.x, p.y);
+  await page.touchscreen.tap(p.x + 2, p.y + 2);
+  await title(page).waitFor();
+  assert.equal(await btn(page, 'allow').count(), 0);
+  assert.ok(!(await actions(page)).includes('like-dblclick:tap'));
+  await btn(page, 'cancel').tap();
+});
+
+await mtest('보호 대상 아닌 버튼은 탭이 그대로 동작', async (page) => {
+  await open(page, '/');
+  await site(page, 'save').tap();
+  assert.deepEqual(await actions(page), ['save']);
+  assert.equal(await title(page).count(), 0);
+});
+
+await mctx.close();
+rmSync(mprofile, { recursive: true, force: true });
+
 for (const r of results) console.log(r.join(' '));
 const failed = results.filter((r) => r[0] === '✘').length;
 console.log(`\n${results.length - failed}/${results.length} 통과 · 외부 요청 차단 ${blocked.length}건`);

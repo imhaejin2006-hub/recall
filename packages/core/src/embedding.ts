@@ -33,9 +33,11 @@ export function e5Prefix(text: string, kind: 'query' | 'passage'): string {
  */
 export async function createTransformersEmbedder(
   modelId = DEFAULT_MODEL,
-  opts: { dtype?: 'fp32' | 'q8'; onProgress?: (p: unknown) => void; batchSize?: number } = {},
+  opts: { dtype?: 'fp32' | 'q8'; onProgress?: (p: unknown) => void; batchSize?: number; cacheDir?: string } = {},
 ): Promise<Embedder> {
-  const { pipeline } = await import('@huggingface/transformers');
+  const { pipeline, env } = await import('@huggingface/transformers');
+  // 서버·컨테이너에서는 모델 파일을 영구 볼륨에 두어 재시작할 때마다 다시 받지 않게 한다
+  if (opts.cacheDir) env.cacheDir = opts.cacheDir;
   const extractor = await pipeline('feature-extraction', modelId, {
     dtype: opts.dtype ?? 'q8',
     progress_callback: opts.onProgress,

@@ -1,0 +1,30 @@
+# Linux 서버(VM)에서 Docker 없이 systemd 로 항상 실행하기
+#   sudo cp deploy/telegram-bot/recall-telegram-bot.service /etc/systemd/system/
+#   (아래 WorkingDirectory·User 를 내 서버에 맞게 고치기)
+#   sudo systemctl daemon-reload && sudo systemctl enable --now recall-telegram-bot
+#   journalctl -u recall-telegram-bot -f     # 로그 보기
+[Unit]
+Description=Recall Telegram bot (official Bot API, long polling)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=recall
+WorkingDirectory=/opt/recall
+# 토큰·키는 이 파일에만 (chmod 600) — 저장소에 올리지 않는다
+EnvironmentFile=/opt/recall/apps/telegram-bot/.env
+Environment=RECALL_MODEL_CACHE=/opt/recall/apps/telegram-bot/.data/model-cache
+ExecStart=/usr/bin/node --import tsx apps/telegram-bot/src/main.ts
+Restart=on-failure
+RestartSec=10
+# SIGTERM 을 받으면 봇이 저장하고 종료한다
+KillSignal=SIGTERM
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/recall/apps/telegram-bot/.data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

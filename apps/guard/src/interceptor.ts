@@ -32,9 +32,16 @@ export interface GuardLogEntry {
 }
 
 /** 입력 시작 단계: 조용히 막기만 한다 */
-const SILENT = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'touchstart'] as const;
+const SILENT = ['pointerdown', 'mousedown', 'pointerup', 'mouseup'] as const;
 /** 동작이 실제로 일어나는 단계: 막고 안내 창을 띄운다 */
 const LOUD = ['click', 'auxclick', 'dblclick', 'touchend', 'keydown', 'submit'] as const;
+/** 휴대폰 터치 — 스크롤을 막지 않도록 따로 처리한다 */
+const TOUCH = ['touchstart'] as const;
+/** 두 번 탭으로 보는 간격·거리 (휴대폰 브라우저의 더블탭 기준과 비슷하게) */
+const DOUBLE_TAP_MS = 350;
+const DOUBLE_TAP_PX = 40;
+/** 손가락이 이만큼 움직이면 탭이 아니라 스크롤로 본다 */
+const TAP_SLOP_PX = 10;
 
 const COPY: Record<ActionType, { name: string; body: string; note?: string }> = {
   like: { name: '좋아요', body: '이 게시물에 좋아요(또는 좋아요 취소)를 하려고 해요. 상대가 알림을 받을 수 있어요.' },
@@ -62,6 +69,10 @@ export class Guard {
   private counts: Partial<Record<ActionType, number>> = {};
   private observer: MutationObserver | null = null;
   private scanTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 터치: 시작 위치(스크롤 판별), 직전 탭(두 번 탭 판별), 두 번 탭을 막은 뒤 남은 입력을 삼키는 시각 */
+  private touchStart: { x: number; y: number } | null = null;
+  private lastTap: { at: number; x: number; y: number } | null = null;
+  private swallowUntil = 0;
   private readonly listener = (e: Event) => this.handle(e);
 
   constructor(private readonly deps: GuardDeps) {}
@@ -71,11 +82,11 @@ export class Guard {
   }
 
   install() {
-    for (const t of [...SILENT, ...LOUD]) this.deps.win.addEventListener(t, this.listener, { capture: true, passive: false });
+    for (const t of [...SILENT, ...TOUCH, ...LOUD]) this.deps.win.addEventListener(t, this.listener, { capture: true, passive: false });
   }
 
   uninstall() {
-    for (const t of [...SILENT, ...LOUD]) this.deps.win.removeEventListener(t, this.listener, { capture: true });
+    for (const t of [...SILENT, ...TOUCH, ...LOUD]) this.deps.win.removeEventListener(t, this.listener, { capture: true });
     this.observer?.disconnect();
   }
 
@@ -134,6 +145,16 @@ export class Guard {
 
     const rules = this.activeRules();
     if (!rules.length) return;
+
+    // 두 번 탭을 막은 직후: 그 두 번째 탭에서 이어지는 입력(touchend·mouse·click·dblclick)을 사이트에 넘기지 않는다
+    if (this.now() < this.swallowUntil && e.type !== 'keydown' && e.type !== 'submit') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (e.type === 'touchstart') return this.onTouchStart(e as TouchEvent, target, rules);
+    if (e.type === 'touchend' && this.onTouchEnd(e as TouchEvent, target, rules)) return;
+
     const ge = this.toGuardEvent(e, target);
     if (!ge) return;
     let hit = detect(ge, rules);
@@ -146,6 +167,52 @@ export class Guard {
     if (swallowOnly || !hit) return;
     if ((SILENT as readonly string[]).includes(e.type) || isDialogOpen()) return;
     void this.prompt(hit);
+  }
+
+  /**
+   * 휴대폰 터치 시작.
+   * - 직전 탭과 가까운 시간·위치의 두 번째 탭이 보호 대상(사진 두 번 탭 좋아요, DM 메시지 두 번 탭 반응)이면 여기서 막는다.
+   *   휴대폰 Instagram은 dblclick 이벤트 대신 탭 두 번을 직접 세기 때문.
+   * - 보호 컨트롤 위의 터치는 사이트에 숨기되 preventDefault 하지 않는다 → 버튼 위에서 시작한 스크롤도 그대로 된다.
+   */
+  private onTouchStart(e: TouchEvent, target: Element, rules: InteractionRule[]) {
+    const t = e.touches?.[0];
+    if (!t || e.touches.length > 1) {
+      this.touchStart = null; // 두 손가락(확대 등)은 건드리지 않는다
+      return;
+    }
+    const prev = this.lastTap;
+    if (prev && this.now() - prev.at < DOUBLE_TAP_MS && Math.hypot(t.clientX - prev.x, t.clientY - prev.y) < DOUBLE_TAP_PX) {
+      const hit = detect({ kind: 'dblclick', target }, rules);
+      if (hit) {
+        this.lastTap = null;
+        this.touchStart = null;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.swallowUntil = this.now() + 700;
+        if (!isDialogOpen()) void this.prompt(hit);
+        return;
+      }
+    }
+    this.touchStart = { x: t.clientX, y: t.clientY };
+    if (detect({ kind: 'activate', target }, rules)) e.stopImmediatePropagation();
+  }
+
+  /** 터치 끝: 탭이었는지 기록하고, 스크롤이었으면 안내 없이 넘긴다(true = 처리 끝) */
+  private onTouchEnd(e: TouchEvent, target: Element, rules: InteractionRule[]): boolean {
+    const start = this.touchStart;
+    this.touchStart = null;
+    const t = e.changedTouches?.[0];
+    if (!t || !start) return false;
+    const moved = Math.hypot(t.clientX - start.x, t.clientY - start.y) > TAP_SLOP_PX;
+    if (!moved) {
+      this.lastTap = { at: this.now(), x: t.clientX, y: t.clientY };
+      return false; // 탭 → 아래의 보통 처리(보호 컨트롤이면 막고 안내)
+    }
+    this.lastTap = null;
+    // 스크롤이었다: 브라우저가 click 을 만들지 않으니 안내 창도 띄우지 않는다. 사이트에는 여전히 숨긴다.
+    if (detect({ kind: 'activate', target }, rules)) e.stopImmediatePropagation();
+    return true;
   }
 
   private settle(target: ProtectionState) {

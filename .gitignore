@@ -10,3 +10,6 @@ apps/search/public/samples/
 .cache/
 .claude/settings.local.json
 .data/
+dist-firefox/
+dist-safari/
+web-ext-artifacts/

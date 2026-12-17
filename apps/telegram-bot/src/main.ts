@@ -40,7 +40,7 @@ const service = new RecallService(store);
 let embedder: Embedder | null = null;
 if (process.env.RECALL_SEMANTIC === 'on') {
   console.log(`의미 검색 모델 로딩 중 (${DEFAULT_MODEL}, 이 컴퓨터에서 실행)…`);
-  embedder = await createTransformersEmbedder(DEFAULT_MODEL);
+  embedder = await createTransformersEmbedder(DEFAULT_MODEL, { cacheDir: env('RECALL_MODEL_CACHE') });
   const n = await service.indexPending(embedder);
   if (n) console.log(`기존 세그먼트 ${n}개 의미 색인 완료`);
 }

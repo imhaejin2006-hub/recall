@@ -1,0 +1,48 @@
+# Recall Search 웹앱을 GitHub Pages에 정적 사이트로 배포한다.
+# 웹앱은 서버 없이 브라우저 안에서만 동작하므로(대화 데이터는 각 기기의 IndexedDB) 정적 호스팅으로 충분하다.
+# 사용: 저장소 Settings → Pages → Source: "GitHub Actions" 선택 후 main 에 push.
+name: Deploy web app to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -w @recall/core
+      - name: Build (하위 경로 /<저장소 이름>)
+        run: npm run build -w @recall/search
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      - run: touch apps/search/out/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/search/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

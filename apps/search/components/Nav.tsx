@@ -17,8 +17,17 @@ export function Nav() {
   const path = usePathname();
   return (
     <nav className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur" aria-label="주 메뉴">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-3">
-        <Link href="/" className="mr-3 text-lg font-extrabold tracking-tight">
+      <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 pt-3 sm:hidden">
+        <Link href="/" className="text-lg font-extrabold tracking-tight">
+          Recall
+        </Link>
+        <div className="ml-auto">
+          <ModelStatusPill />
+        </div>
+      </div>
+      {/* 휴대폰: 메뉴를 한 줄 가로 스크롤로 */}
+      <div className="mx-auto flex max-w-5xl items-center gap-x-1 overflow-x-auto px-4 py-2 whitespace-nowrap [scrollbar-width:none] sm:flex-wrap sm:gap-y-2 sm:py-3">
+        <Link href="/" className="mr-3 hidden text-lg font-extrabold tracking-tight sm:inline">
           Recall
         </Link>
         {items.slice(1).map((it) => {
@@ -34,7 +43,7 @@ export function Nav() {
             </Link>
           );
         })}
-        <div className="ml-auto">
+        <div className="ml-auto hidden sm:block">
           <ModelStatusPill />
         </div>
       </div>

@@ -18,6 +18,8 @@
       legend { font-weight: 600; padding: 0 4px; }
       label { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
       .row { display: flex; justify-content: space-between; align-items: center; }
+      @media (max-width: 520px), (pointer: coarse) { body { width: auto; font-size: 15px; padding: 16px; } label { padding: 6px 0; } button { padding: 8px 12px; } }
+      .perm { border: 1px solid var(--warn); border-radius: 10px; padding: 8px 10px; margin: 10px 0; }
       button { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
     </style>
   </head>
@@ -28,6 +30,11 @@
         <div class="muted" id="site">현재 사이트 확인 중…</div>
       </div>
       <label><input type="checkbox" id="enabled" /> 보호</label>
+    </div>
+    <div class="perm" id="perm" hidden>
+      <b>Instagram 접근 권한이 필요해요</b>
+      <div class="muted">Firefox·Safari는 사이트 접근을 따로 허용해야 보호가 동작해요. Instagram 외의 사이트에는 접근하지 않아요.</div>
+      <button id="grant" style="margin-top:6px">www.instagram.com 허용</button>
     </div>
     <div class="status" id="status" role="status"><b id="status-label">상태 확인 중</b><span class="muted" id="status-detail"></span><div class="muted extra" id="status-extra"></div></div>
     <fieldset>

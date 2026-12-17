@@ -9,7 +9,15 @@ Recall은 'Data & AI' 수업 프로젝트로 만드는 제품으로, 두 모듈�
 | --- | --- | --- |
 | **Recall Search** (`apps/search`) | 카카오톡·인스타그램에서 **직접 내보낸** 대화 파일을 브라우저 안에서 읽어, 정확한 단어 대신 *상황 설명*으로 검색하고 읽기 전용으로 다시 보는 웹앱 | ✅ Phase 1 구현 |
 | **Recall 봇** (`apps/telegram-bot`) | Telegram 공식 Bot API로 받은 그룹 대화(관리자 동의 후)와 Telegram Desktop 내보내기를 내 컴퓨터에 암호화 저장하고, Telegram 개인 채팅에서 문장으로 검색 | 🧪 Phase 2 개념 증명 |
-| **Recall Guard** (`apps/guard`) | Instagram Web에서 좋아요·팔로우·DM 반응·스토리·하이라이트 열기를 누르기 **전에** 막거나 한 번 더 확인하는 Chrome(MV3) 확장 | 🧪 Phase 3 구현 · 실제 사이트 검증 전 |
+| **Recall Guard** (`apps/guard`) | Instagram Web에서 좋아요·팔로우·DM 반응·스토리·하이라이트 열기를 누르기 **전에** 막거나 한 번 더 확인하는 Chrome(MV3) 확장 | 🧪 Phase 3 구현 · 실제 사이트 검증 전 · 휴대폰 웹(Firefox Android, Safari iOS) 빌드 |
+
+## 휴대폰에서
+
+- **웹앱**: 휴대폰 브라우저에서 열고 홈 화면에 추가(PWA)할 수 있어요. GitHub Pages에 정적 사이트로 배포해요(`.github/workflows/pages.yml`). 대화는 여전히 그 휴대폰 안에만 저장돼요.
+- **Guard**: Firefox for Android(`apps/guard/dist-firefox`)와 iPhone Safari(`apps/guard/dist-safari`, Xcode 필요)용으로도 빌드해요. 탭·두 번 탭 좋아요를 막고, 스크롤은 막지 않아요. Instagram 앱 자체는 막을 수 없어요.
+- **Telegram 봇**: 휴대폰 Telegram 앱에서 검색해요. 컴퓨터를 꺼도 쓰려면 서버에서 실행해요(`deploy/telegram-bot/`).
+
+자세한 방법과 검증 기록: [docs/mobile.md](docs/mobile.md)
 
 ## 원칙
 
@@ -36,14 +44,14 @@ npm run dev
 처음 한 번은 다국어 임베딩 모델(약 120MB)을 내려받아 브라우저에 캐시해요. 모델이 준비되기 전이나 의미 검색을 끄면 키워드 검색으로 동작해요.
 
 ```bash
-npm test          # 단위·통합 테스트 (core 28개, guard 25개, telegram-bot 17개)
+npm test          # 단위·통합 테스트 (core 31개, guard 32개, telegram-bot 17개)
 npm run test:guard:e2e   # 확장을 실제 Chromium에 설치해 합성 Instagram 페이지로 브라우저 테스트 (Playwright)
 npm run eval      # 합성 데이터로 검색 품질 평가 (실제 모델 사용)
 npm run build     # 웹앱 정적 빌드 + 확장 프로그램 빌드
 npm run bot       # Telegram 봇 실행 (설정: apps/telegram-bot/README.md)
 ```
 
-Guard 확장 설치: `npm run build:guard` → `chrome://extensions` → 개발자 모드 → **압축해제된 확장 프로그램 로드** → `apps/guard/dist`.
+Guard 확장 설치: `npm run build:guard` → `chrome://extensions` → 개발자 모드 → **압축해제된 확장 프로그램 로드** → `apps/guard/dist`. 휴대폰은 [docs/mobile.md](docs/mobile.md).
 
 ## 저장소 구조 (npm workspaces 모노레포)
 

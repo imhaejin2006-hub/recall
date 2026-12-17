@@ -36,7 +36,8 @@ async function activeTab() {
     url = null;
   }
   // 설정 페이지(옵션 탭)로 열렸을 때는 현재 탭이 확장 자신이다
-  if (url?.protocol === 'chrome-extension:') return { id: undefined, url: null, options: true };
+  // (chrome-extension: / moz-extension: / safari-web-extension:)
+  if (url?.protocol.endsWith('-extension:')) return { id: undefined, url: null, options: true };
   return { id: tab?.id, url, options: false };
 }
 
@@ -70,7 +71,23 @@ function renderStatus(s: ProtectionStatus, report: PageReport | null) {
   $('status-extra').textContent = lines.join('\n');
 }
 
+const INSTAGRAM = { origins: ['https://www.instagram.com/*'] };
+
+/** Firefox(MV3)·Safari는 사이트 접근 권한을 사용자가 따로 허용할 수 있다 — 없으면 허용 버튼을 보여준다 */
+async function checkHostPermission() {
+  try {
+    if (await chrome.permissions.contains(INSTAGRAM)) return;
+  } catch {
+    return; // 권한 API가 없는 환경
+  }
+  $('perm').hidden = false;
+  $('grant').onclick = async () => {
+    if (await chrome.permissions.request(INSTAGRAM)) $('perm').hidden = true;
+  };
+}
+
 async function main() {
+  void checkHostPermission();
   let pref = await loadPreference();
   const tab = await activeTab();
   $('site').textContent = tab.options ? '설정 페이지 (Instagram 기준 상태)' : (tab.url?.hostname ?? '지원하지 않는 페이지');

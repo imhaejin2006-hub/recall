@@ -38,6 +38,38 @@ Telegram Desktop 내보내기 result.json ──(운영자가 개인 채팅으�
 
    `Ctrl+C` 로 멈추면 저장하고 종료해요. 봇은 컴퓨터가 켜져 있고 이 명령이 실행 중일 때만 응답해요.
 
+## 항상 켜 두기 — 휴대폰에서 언제든 검색
+
+검색은 원래 휴대폰 Telegram 앱에서 돼요. 다만 **봇 프로그램이 어딘가에서 실행 중일 때만** 답해요. 컴퓨터를 꺼도 쓰려면 아래 중 하나를 고르세요.
+**같은 봇은 한 곳에서만** 실행해야 해요. 두 곳에서 켜면 Telegram이 거절해요(409).
+
+| 방법 | 비용 | 데이터가 있는 곳 | 알아 둘 점 |
+| --- | --- | --- | --- |
+| A. 집 컴퓨터를 켜 둔 채 실행 | 무료 | 내 컴퓨터 | `caffeinate -is npm run bot` (Mac 잠자기 방지). 컴퓨터를 끄면 멈춰요 |
+| B. 서버에서 Docker로 실행 | 서버 요금(무료 등급이 있는 곳도 있음) | 서버의 영구 볼륨 | 아래 명령. 컴퓨터를 꺼도 돼요 |
+| C. Linux 서버에서 systemd로 실행 | 서버 요금 | 서버 디스크 | `deploy/telegram-bot/recall-telegram-bot.service` |
+
+**B. Docker** — 저장소 루트에서 실행해요.
+
+```bash
+docker build -f deploy/telegram-bot/Dockerfile -t recall-telegram-bot .
+```
+
+```bash
+docker run -d --restart unless-stopped --env-file apps/telegram-bot/.env -v recall-data:/data --name recall-bot recall-telegram-bot
+```
+
+- 토큰과 암호화 키는 이미지에 넣지 않아요. 실행할 때 `--env-file`로만 줘요(`.dockerignore`가 `.env`·`.data`를 막아요).
+- 암호화 저장소와 의미 검색 모델 캐시는 볼륨 `/data`에 남아서, 재시작해도 그대로예요.
+- 로그: `docker logs -f recall-bot`. 멈추기: `docker stop recall-bot`(저장하고 종료).
+- 지금 내 컴퓨터에 있는 기록을 옮기려면 `apps/telegram-bot/.data/recall-telegram.enc`를 볼륨의 `/data/`로 복사해요. 같은 `RECALL_DATA_KEY`가 필요해요.
+
+**서버에 둘 때 달라지는 점 (정직하게)**
+- 대화 기록이 **내 기기가 아니라 서버**에 저장돼요. 파일은 AES-256-GCM으로 암호화돼 있어요.
+- 다만 봇이 실행 중에 기록을 읽으려면 키도 같은 서버의 환경변수에 있어야 해요. 그래서 암호화가 막는 것은 **디스크·백업이 유출되는 경우**예요. 서버 관리자나 서버를 장악한 사람까지 막지는 못해요.
+- 신뢰할 수 있는 서버만 쓰고, 그룹 공지(`/privacy`)에도 "운영자 서버에 저장"이라고 알려 주세요.
+- 의미 검색(`RECALL_SEMANTIC=on`)은 메모리를 약 500MB 더 써요. 작은 서버라면 `off`로 시작하세요.
+
 ## 명령
 
 | 어디서 | 명령 | 설명 |

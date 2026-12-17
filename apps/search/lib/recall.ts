@@ -52,11 +52,31 @@ const IDLE: ModelStatus = { state: 'idle' };
 const modelStatus = createStore<ModelStatus>(IDLE);
 export const useModelStatus = () => useSyncExternalStore(modelStatus.subscribe, modelStatus.get, () => IDLE);
 
+/** 휴대폰·태블릿(터치 위주) 또는 데이터 절약 모드 — 120MB 모델을 묻지 않고 받지 않는다 */
+export function isConstrainedDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData) return true;
+  return window.matchMedia?.('(pointer: coarse)').matches ?? false;
+}
+
+/** 사용자가 의미 검색을 직접 켜거나 끈 적이 있는지 */
+export function semanticChoiceMade(): boolean {
+  try {
+    return localStorage.getItem(SETTING_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function semanticEnabled(): boolean {
   try {
-    return localStorage.getItem(SETTING_KEY) !== 'off';
+    const v = localStorage.getItem(SETTING_KEY);
+    // 기본값: 컴퓨터는 켜짐, 휴대폰은 사용자가 켤 때까지 꺼짐(모바일 데이터 120MB 보호)
+    if (v === null) return !isConstrainedDevice();
+    return v !== 'off';
   } catch {
-    return true;
+    return !isConstrainedDevice();
   }
 }
 
@@ -136,12 +156,50 @@ export function getEmbedder(): Promise<Embedder | null> {
   return embedderPromise;
 }
 
-/** 저장된 세그먼트 중 아직 임베딩이 없는 것을 백그라운드에서 색인 */
-export async function indexInBackground(onProgress?: (done: number, total: number) => void) {
-  const embedder = await getEmbedder();
-  if (!embedder) return 0;
-  const svc = await getService();
-  const n = await svc.indexPending(embedder, onProgress);
-  if (n) bumpData();
-  return n;
+// ---------- 의미 색인 (백그라운드, 어느 페이지에서든 이어서) ----------
+
+export type IndexProgress = { done: number; total: number } | null;
+const indexProgress = createStore<IndexProgress>(null);
+export const useIndexProgress = () => useSyncExternalStore(indexProgress.subscribe, indexProgress.get, () => null);
+
+let indexing: Promise<number> | null = null;
+
+/**
+ * 저장된 세그먼트 중 아직 임베딩이 없는 것을 백그라운드에서 색인한다.
+ * 동시에 한 번만 돈다(이미 돌고 있으면 그 작업을 기다린다). 페이지를 옮기거나
+ * 브라우저가 탭을 다시 불러와도 IndexKeeper가 다시 호출해 남은 것부터 이어 간다.
+ * Safari는 탭 메모리 한도가 낮아 한 번에 8개씩만 처리한다.
+ */
+export function indexInBackground(onProgress?: (done: number, total: number) => void): Promise<number> {
+  if (indexing) {
+    if (onProgress) {
+      const unsub = indexProgress.subscribe(() => {
+        const p = indexProgress.get();
+        if (p) onProgress(p.done, p.total);
+      });
+      void indexing.finally(unsub);
+    }
+    return indexing;
+  }
+  indexing = (async () => {
+    try {
+      const embedder = await getEmbedder();
+      if (!embedder) return 0;
+      const svc = await getService();
+      const n = await svc.indexPending(
+        embedder,
+        (done, total) => {
+          indexProgress.set({ done, total });
+          onProgress?.(done, total);
+        },
+        8,
+      );
+      if (n) bumpData();
+      return n;
+    } finally {
+      indexProgress.set(null);
+      indexing = null;
+    }
+  })();
+  return indexing;
 }

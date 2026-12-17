@@ -7,7 +7,8 @@ import type { Conversation, Participant, Platform, SearchFilters, SearchWithCont
 import { ResultCard } from '@/components/ResultCard';
 import { Button, Empty, PageTitle } from '@/components/ui';
 import { PLATFORM_LABEL } from '@/lib/format';
-import { getEmbedder, getService, useDataVersion } from '@/lib/recall';
+import { getEmbedder, getService, useDataVersion, useIndexProgress } from '@/lib/recall';
+import { SemanticOptIn } from '@/components/SemanticOptIn';
 
 export default function SearchPage() {
   return (
@@ -32,6 +33,7 @@ function SearchInner() {
   const [participants, setParticipants] = useState<Map<string, Participant>>(new Map());
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [lastImport, setLastImport] = useState<number | null>(null);
+  const indexing = useIndexProgress();
 
   useEffect(() => {
     (async () => {
@@ -99,10 +101,11 @@ function SearchInner() {
             }
           }}
           rows={2}
+          enterKeyHint="search"
           placeholder="기억나는 대화를 설명해 주세요 — 예: 여행 계획하면서 숙박비 때문에 의견이 갈렸던 대화"
           className="w-full resize-none rounded-2xl border border-line bg-card px-4 py-3 text-lg shadow-sm outline-none focus:border-accent"
         />
-        <fieldset className="flex flex-wrap items-end gap-3 text-sm">
+        <fieldset className="grid grid-cols-2 gap-3 text-sm sm:flex sm:flex-wrap sm:items-end">
           <legend className="sr-only">필터 (선택)</legend>
           <Select label="플랫폼" value={platform} onChange={(v) => setPlatform(v as Platform | '')}>
             <option value="">전체</option>
@@ -128,17 +131,26 @@ function SearchInner() {
           </Select>
           <label className="flex flex-col gap-1">
             <span className="text-xs text-muted">시작일</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-line bg-card px-2 py-1.5" />
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-xs text-muted">종료일</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-line bg-card px-2 py-1.5" />
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm" />
           </label>
-          <Button type="submit" variant="primary" disabled={busy || !query.trim()} className="ml-auto px-5 py-2">
+          <Button type="submit" variant="primary" disabled={busy || !query.trim()} className="col-span-2 px-5 py-2.5 sm:ml-auto sm:py-2">
             {busy ? '찾는 중…' : '검색'}
           </Button>
         </fieldset>
       </form>
+
+      <SemanticOptIn className="mt-3" />
+
+      {indexing && indexing.done < indexing.total && (
+        <p className="mt-3 rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200" role="status">
+          맥락(의미) 색인을 만드는 중이에요 — {indexing.done.toLocaleString('ko-KR')}/{indexing.total.toLocaleString('ko-KR')} (
+          {Math.floor((indexing.done / indexing.total) * 100)}%). 끝나기 전에는 색인되지 않은 대화가 <b>단어 일치</b>로만 찾아져요. 이 탭을 열어 두세요.
+        </p>
+      )}
 
       <p className="mt-3 text-xs text-muted">
         가져온 기록 안에서만 찾아요{lastImport ? ` (마지막 가져오기: ${new Date(lastImport).toLocaleDateString('ko-KR')})` : ''}.
@@ -184,9 +196,9 @@ function Select({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex min-w-0 flex-col gap-1">
       <span className="text-xs text-muted">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-line bg-card px-2 py-1.5">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full min-w-0 rounded-lg border border-line bg-card px-2 py-1.5 text-base sm:text-sm">
         {children}
       </select>
     </label>

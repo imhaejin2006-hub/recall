@@ -80,11 +80,26 @@ export default function GuardPage() {
       </Card>
 
       <Card>
+        <h2 className="mb-2 font-semibold">휴대폰에서</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+          <li>
+            <b className="text-ink">Android</b>: Firefox for Android에 설치해요(<code>apps/guard/dist-firefox</code>). 지금은 개발용 임시 설치예요.
+          </li>
+          <li>
+            <b className="text-ink">iPhone·iPad</b>: Safari 웹 확장으로 감싸야 해서 Mac의 Xcode가 필요해요(<code>apps/guard/dist-safari</code>). 아직 실제 iPhone에서
+            확인하지 않았어요.
+          </li>
+          <li>탭은 막고 안내 창을 띄우되, 버튼 위에서 시작한 스크롤은 막지 않아요. 사진·DM 메시지를 두 번 탭해 누르는 좋아요·반응도 두 번째 탭에서 막아요.</li>
+          <li>Instagram 앱은 막을 수 없어요. 휴대폰 웹 브라우저로 instagram.com을 볼 때만 보호돼요.</li>
+        </ul>
+      </Card>
+
+      <Card>
         <h2 className="mb-2 font-semibold">하지 못하는 것</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
           <li>익명 열람을 보장하지 않아요. 이미 열린 스토리·DM의 열람 기록이나 읽음 표시는 숨기지 못해요.</li>
           <li>하이라이트 속 스토리의 게시 시각은 공식적으로 알 수 없어서, 항상 “알 수 없음”으로 보고 경고해요. 안전하다고 표시하지 않아요.</li>
-          <li>Instagram 모바일 앱, 다른 브라우저, 주소창에 직접 입력한 스토리 주소, 스토리 자동 넘김은 막지 못해요.</li>
+          <li>Instagram 모바일 앱, 지원하지 않는 브라우저, 주소창에 직접 입력한 스토리 주소, 스토리 자동 넘김은 막지 못해요.</li>
           <li>비밀번호를 받지 않고, Instagram 서버에 요청을 보내거나 데이터를 수집하지 않아요. 설정은 이 브라우저(chrome.storage.local)에만 저장돼요.</li>
         </ul>
       </Card>

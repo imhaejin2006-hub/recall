@@ -302,3 +302,96 @@ describe('진단 — 화면의 보호 대상 컨트롤 수 (MutationObserver 스
     expect(scanControls(t.doc, rules)).toEqual({ like: 2, follow: 1, comment: 2, send_message: 1, story_open: 3 });
   });
 });
+
+describe('휴대폰 웹 터치 (Firefox Android · Safari iOS)', () => {
+  /** 브라우저처럼: touchstart → (이동) → touchend → touchend 가 취소되지 않았을 때만 click 을 만든다 */
+  function touchKit(t: ReturnType<typeof setup>) {
+    const w = t.win as unknown as { TouchEvent: typeof TouchEvent };
+    const send = (el: Element, type: string, x: number, y: number) => {
+      const touch = { identifier: 1, target: el, clientX: x, clientY: y };
+      const ev = new w.TouchEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        touches: type === 'touchend' ? [] : [touch],
+        changedTouches: [touch],
+      } as unknown as TouchEventInit);
+      el.dispatchEvent(ev);
+      return ev;
+    };
+    const tap = (el: Element, x = 50, y = 50, endX = x, endY = y) => {
+      send(el, 'touchstart', x, y);
+      const end = send(el, 'touchend', endX, endY);
+      if (!end.defaultPrevented && Math.hypot(endX - x, endY - y) <= 10) t.fire(el, 'click');
+    };
+    return { send, tap };
+  }
+
+  it('하트 탭 → 안내 창, 사이트에는 전달 안 됨 → 허용하면 한 번 실행', async () => {
+    const t = setup('feed');
+    const { tap } = touchKit(t);
+    tap(t.byAction('like'));
+    expect(t.dialogTitle()).toBe('좋아요 확인');
+    expect(t.actions()).toEqual([]);
+    await t.choose('allow');
+    expect(t.actions()).toEqual(['like']);
+  });
+
+  it('하트 위에서 시작한 스크롤은 막지 않고 안내 창도 띄우지 않는다', () => {
+    const t = setup('feed');
+    const { send, tap } = touchKit(t);
+    const start = send(t.byAction('like'), 'touchstart', 50, 50);
+    expect(start.defaultPrevented).toBe(false); // 스크롤 허용
+    send(t.byAction('like'), 'touchend', 50, 140);
+    tap(t.byAction('like'), 50, 50, 50, 140);
+    expect(t.dialogTitle()).toBeNull();
+    expect(t.actions()).toEqual([]);
+  });
+
+  it('사진 두 번 탭 좋아요 → 두 번째 탭에서 막고 "보호 중지"만 제안', async () => {
+    const t = setup('feed');
+    const { tap } = touchKit(t);
+    const img = t.$('.media img');
+    tap(img, 100, 100);
+    tap(img, 104, 102);
+    expect(t.actions()).not.toContain('like-dblclick:tap');
+    expect(t.dialogTitle()).toBe('좋아요 확인');
+    expect(t.buttons()).toEqual(['cancel', 'suspend', 'settings']);
+    await t.choose('cancel');
+    expect(t.guard.log.at(-1)?.ruleId).toBe('ig-like-double-click');
+  });
+
+  it('보호를 끄면 두 번 탭 좋아요가 사이트에 그대로 전달된다 (합성 사이트 동작 확인)', () => {
+    const t = setup('feed', { protectionEnabled: false });
+    const { tap } = touchKit(t);
+    const img = t.$('.media img');
+    tap(img, 100, 100);
+    tap(img, 104, 102);
+    expect(t.actions()).toContain('like-dblclick:tap');
+  });
+
+  it('간격이 먼 두 탭, 멀리 떨어진 두 탭은 두 번 탭으로 보지 않는다', () => {
+    const t = setup('feed');
+    const { tap } = touchKit(t);
+    const img = t.$('.media img');
+    tap(img, 100, 100);
+    tap(img, 220, 100); // 120px 떨어짐
+    expect(t.dialogTitle()).toBeNull();
+  });
+
+  it('DM 메시지 두 번 탭 반응', () => {
+    const t = setup('direct');
+    const { tap } = touchKit(t);
+    tap(t.$('.bubble'), 30, 30);
+    tap(t.$('.bubble'), 31, 31);
+    expect(t.dialogTitle()).toBe('DM 반응 확인');
+  });
+
+  it('보호 대상이 아닌 버튼은 탭이 그대로 동작', () => {
+    const t = setup('feed');
+    const { tap } = touchKit(t);
+    tap(t.byAction('save'));
+    expect(t.actions()).toEqual(['save']);
+    expect(t.dialogTitle()).toBeNull();
+  });
+});

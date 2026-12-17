@@ -1,6 +1,6 @@
 import { unzipSync } from 'fflate';
 import type { ParsedConversation } from '../types';
-import { looksLikeKakao, parseKakaoTxt } from './kakao';
+import { looksLikeKakao, looksLikeKakaoCsv, parseKakaoCsv, parseKakaoTxt } from './kakao';
 import { looksLikeTelegramExport, parseTelegramExport } from './telegram';
 import {
   looksLikeInstagramHtml,
@@ -9,7 +9,7 @@ import {
   parseInstagramJson,
 } from './instagram';
 
-export { parseKakaoTxt } from './kakao';
+export { parseKakaoTxt, parseKakaoCsv } from './kakao';
 export { parseInstagramJson, parseInstagramHtml, parseIgDate } from './instagram';
 export { parseTelegramExport, telegramText, telegramChatKey } from './telegram';
 
@@ -50,7 +50,7 @@ function parseOne(f: ImportFile, out: ParseOutcome, depth: number): void {
         return;
       }
       const entries = unzipSync(f.data, {
-        filter: (e) => !e.name.startsWith('__MACOSX/') && /\.(txt|json|html?)$/i.test(e.name),
+        filter: (e) => !e.name.startsWith('__MACOSX/') && /\.(txt|csv|json|html?)$/i.test(e.name),
       });
       const names = Object.keys(entries).filter((n) => isCandidateInZip(n));
       if (names.length === 0) out.skipped.push({ name: f.name, reason: 'ZIP 안에 지원하는 대화 파일이 없습니다.' });
@@ -58,7 +58,15 @@ function parseOne(f: ImportFile, out: ParseOutcome, depth: number): void {
       return;
     }
     const text = asText(f.data);
-    if (lower.endsWith('.txt') || lower.endsWith('.csv')) {
+    if (lower.endsWith('.csv')) {
+      if (!looksLikeKakaoCsv(text)) {
+        out.skipped.push({ name: f.name, reason: 'KakaoTalk CSV 형식(Date,User,Message)을 찾지 못했습니다.' });
+        return;
+      }
+      pushIfAny(parseKakaoCsv(text, f.name), out);
+      return;
+    }
+    if (lower.endsWith('.txt')) {
       if (!looksLikeKakao(text)) {
         out.skipped.push({ name: f.name, reason: 'KakaoTalk 대화 형식을 찾지 못했습니다.' });
         return;
@@ -87,7 +95,7 @@ function parseOne(f: ImportFile, out: ParseOutcome, depth: number): void {
       pushIfAny(parseInstagramHtml(text, f.name), out);
       return;
     }
-    out.skipped.push({ name: f.name, reason: '지원하지 않는 파일 형식입니다 (TXT/JSON/HTML/ZIP).' });
+    out.skipped.push({ name: f.name, reason: '지원하지 않는 파일 형식입니다 (TXT/CSV/JSON/HTML/ZIP).' });
   } catch (e) {
     out.skipped.push({ name: f.name, reason: `해석 실패: ${(e as Error).message}` });
   }
@@ -96,7 +104,7 @@ function parseOne(f: ImportFile, out: ParseOutcome, depth: number): void {
 /** Instagram 전체 아카이브 ZIP에는 메시지 외 파일이 많다 — 대화 파일만 고른다. */
 function isCandidateInZip(name: string): boolean {
   const base = name.split('/').pop() ?? name;
-  if (/\.txt$/i.test(base)) return true;
+  if (/\.(txt|csv)$/i.test(base)) return true;
   if (/^message_\d+\.(json|html?)$/i.test(base)) return true;
   if (/^result\.json$/i.test(base)) return true; // Telegram Desktop 내보내기
   return false;
