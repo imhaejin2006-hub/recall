@@ -18,6 +18,18 @@ export default function GuardPage() {
         sub="Instagram에서 실수로 좋아요·팔로우를 누르거나 스토리를 열기 전에 한 번 더 물어봐 주는 Chrome 확장 프로그램이에요."
       />
 
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <a
+          href="https://www.instagram.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+        >
+          Instagram 열기 ↗
+        </a>
+        <span className="text-xs text-muted">새 탭에서 열려요. Recall Guard가 설치된 Chrome에서 보호돼요.</span>
+      </div>
+
       <Card>
         <h2 className="mb-2 font-semibold">이렇게 도와줘요</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
