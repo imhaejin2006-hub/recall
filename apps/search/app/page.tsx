@@ -90,11 +90,11 @@ export default function Home() {
           </Link>
         </Card>
         <Card>
-          <h2 className="text-sm font-semibold text-muted">Safe Browsing (Recall Guard)</h2>
-          <p className="mt-1 font-semibold">확장 프로그램 연결 확인 안 됨</p>
-          <p className="mt-1 text-xs text-muted">Phase 3에서 Instagram Web 보호 기능이 추가돼요. 지금은 뼈대만 있어요.</p>
+          <h2 className="text-sm font-semibold text-muted">Recall Guard</h2>
+          <p className="mt-1 font-semibold">Instagram 실수 방지</p>
+          <p className="mt-1 text-xs text-muted">좋아요·팔로우·스토리 열기를 누르기 전에 한 번 더 물어봐요.</p>
           <Link href="/guard" className="mt-3 inline-block text-sm text-accent">
-            보호 설정 →
+            Recall Guard 보기 →
           </Link>
         </Card>
       </div>

@@ -179,11 +179,11 @@ await test('안내 창의 "보호 설정" → 설정 페이지가 새 탭으로 
   assert.deepEqual(await actions(page), []);
 });
 
-await test('팝업(설정 페이지)이 상태와 검증 여부를 구분해 표시', async (page) => {
+await test('팝업(설정 페이지)이 사용자용 상태를 표시', async (page) => {
   await page.goto(`chrome-extension://${extId}/popup.html`);
   await page.locator('#status-label').filter({ hasNotText: '상태 확인 중' }).waitFor();
-  assert.equal(await page.locator('#status-label').textContent(), '보호 동작 중 · 실제 사이트 검증 전');
-  assert.match(await page.locator('#status-extra').textContent(), /실제 사이트 검증: 없음/);
+  assert.equal(await page.locator('#status-label').textContent(), '보호 중');
+  assert.doesNotMatch(await page.locator('#status-extra').textContent(), /검증/);
 });
 
 await ctx.close();

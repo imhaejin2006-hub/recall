@@ -36,9 +36,11 @@ describe('보호 상태 표시 — 켜짐과 검증됨을 구분 (4.7.1)', () =>
     expect(s.kind).toBe('enabled_unverified');
     expect(s.protectedActions).toEqual([]);
   });
-  it('합성 페이지에서만 테스트한 규칙은 "실제 사이트 검증 전"으로 표시', () => {
+  it('검증 전 규칙도 내부 kind 로만 구분하고, 사용자 문구에는 검증 단계를 드러내지 않는다', () => {
     const s = computeStatus(DEFAULT_PREFERENCE, ig);
     expect(s.kind).toBe('active_unverified');
+    expect(s.label).toBe('보호 중');
+    expect(s.label + s.detail).not.toMatch(/검증|합성|규칙/);
     expect(s.protectedActions).toEqual(expect.arrayContaining(['like', 'follow', 'story_open', 'highlight_open']));
     expect(s.verifiedActions).toEqual([]);
   });

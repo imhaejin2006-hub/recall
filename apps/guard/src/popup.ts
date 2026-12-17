@@ -58,15 +58,14 @@ function renderStatus(s: ProtectionStatus, report: PageReport | null) {
   $('status-detail').textContent = s.detail;
   const lines: string[] = [];
   if (s.protectedActions.length) {
-    lines.push(`가로채는 동작: ${list(s.protectedActions)}`);
-    lines.push(`실제 사이트 검증: ${list(s.verifiedActions)}`);
+    lines.push(`보호 중인 동작: ${list(s.protectedActions)}`);
   }
-  if (s.unprotectedActions.length && s.kind !== 'off' && s.kind !== 'suspended') lines.push(`규칙 없음: ${list(s.unprotectedActions)}`);
+  if (s.unprotectedActions.length && s.kind !== 'off' && s.kind !== 'suspended') lines.push(`이 화면에서 못 막는 동작: ${list(s.unprotectedActions)}`);
   if (report) {
     const found = Object.entries(report.detected) as [ActionType, number][];
-    lines.push(`이 화면에서 찾은 컨트롤: ${found.length ? found.map(([a, n]) => `${SHORT[a]} ${n}`).join(' · ') : '없음'}`);
+    lines.push(`이 화면에서 찾은 버튼: ${found.length ? found.map(([a, n]) => `${SHORT[a]} ${n}`).join(' · ') : '없음'}`);
     if (report.recent.length) lines.push(`최근: ${report.recent.map((r) => `${SHORT[r.action]} ${OUTCOME[r.outcome] ?? r.outcome}`).join(', ')}`);
-    $('version').textContent = `규칙 ${report.rulesetVersion}`;
+    $('version').title = `rules ${report.rulesetVersion}`;
   }
   $('status-extra').textContent = lines.join('\n');
 }
