@@ -257,6 +257,12 @@ describe('스토리·하이라이트 (4.8, 4.9, 8.9)', () => {
       expect(t.dialogTitle()).toBe('스토리 열기 확인');
       await t.choose('cancel');
     }
+    // 이름은 바깥 버튼에만 있고, 실제로 누르는 건 안쪽의 이름 없는 버튼·사진
+    for (const el of [t.$('[data-site-action="open-story-nested"] button'), t.$('[data-site-action="open-story-nested"] img')]) {
+      t.click(el);
+      expect(t.dialogTitle()).toBe('스토리 열기 확인');
+      await t.choose('cancel');
+    }
     expect(t.actions()).toEqual([]);
     t.click(t.byAction('open-story-link'));
     expect(t.buttons()).toContain('allow');
@@ -299,7 +305,7 @@ describe('진단 — 화면의 보호 대상 컨트롤 수 (MutationObserver 스
     const rules = rulesFor(new URL('https://www.instagram.com/'), INSTAGRAM_RULES).filter((r) =>
       effectiveActions({ ...DEFAULT_PREFERENCE, blockedActionTypes: ['like', 'follow', 'send_message', 'comment'] }).includes(r.action),
     );
-    expect(scanControls(t.doc, rules)).toEqual({ like: 2, follow: 1, comment: 2, send_message: 1, story_open: 3 });
+    expect(scanControls(t.doc, rules)).toEqual({ like: 2, follow: 1, comment: 2, send_message: 1, story_open: 4 });
   });
 });
 

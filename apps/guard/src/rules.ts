@@ -299,11 +299,31 @@ export interface Detection {
   control: Element;
 }
 
-/** 입력 하나를 규칙 목록 순서대로 검사해 첫 일치를 돌려준다 */
-export function detect(ev: GuardEvent, rules: InteractionRule[]): Detection | null {
+function detectOnce(ev: GuardEvent, rules: InteractionRule[]): Detection | null {
   for (const rule of rules) {
     const control = rule.detect(ev);
     if (control) return { rule, control };
+  }
+  return null;
+}
+
+/** 바깥쪽 컨트롤까지 몇 겹 올라가 볼지 */
+const MAX_NESTED_CONTROLS = 4;
+
+/**
+ * 입력 하나를 규칙 목록 순서대로 검사해 첫 일치를 돌려준다.
+ * 누르기(activate)는 가장 안쪽 컨트롤만이 아니라 감싸는 바깥 컨트롤도 본다 —
+ * 실제 Instagram 스토리 트레이처럼 이름(접근성 라벨)이 바깥 버튼에만 있고, 안쪽에 이름 없는 버튼이 겹쳐 있는 경우.
+ */
+export function detect(ev: GuardEvent, rules: InteractionRule[]): Detection | null {
+  const hit = detectOnce(ev, rules);
+  if (hit || ev.kind !== 'activate') return hit;
+  let c = closestControl(ev.target);
+  for (let i = 0; c && i < MAX_NESTED_CONTROLS; i++) {
+    c = closestControl(c.parentElement);
+    if (!c) break;
+    const outer = detectOnce({ kind: 'activate', target: c }, rules);
+    if (outer) return outer;
   }
   return null;
 }
